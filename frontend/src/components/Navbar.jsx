@@ -14,7 +14,7 @@ function Navbar({ onMenuClick }) {
       <div className="topbar-left">
         <button
           type="button"
-          className="icon-button"
+          className="icon-button mobile-menu-button"
           onClick={onMenuClick}
           aria-label="Open navigation"
         >

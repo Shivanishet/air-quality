@@ -204,7 +204,7 @@ function PollutionTrends() {
                   type="monotone"
                   dataKey="average_aqi"
                   name="Average AQI"
-                  stroke="#2563eb"
+                  stroke="#16A34A"
                   strokeWidth={2}
                   dot={false}
                 />

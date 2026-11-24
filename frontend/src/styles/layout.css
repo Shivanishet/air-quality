@@ -228,7 +228,15 @@
   display: none;
 }
 
+.mobile-menu-button {
+  display: none;
+}
+
 @media (max-width: 960px) {
+  .mobile-menu-button {
+    display: inline-flex;
+  }
+
   .sidebar {
     position: fixed;
     left: 0;

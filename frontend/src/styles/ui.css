@@ -256,6 +256,21 @@
   font-size: 15px;
 }
 
+.preview-card .chart-card {
+  border: none;
+  box-shadow: none;
+  padding: 8px 0 0;
+}
+
+.recommendations-section .section-heading h2,
+.health-profile-header h2,
+.pollution-trends-heading h2,
+.location-search > h2,
+.planner-section > h3,
+.simulator-section > h3 {
+  display: none;
+}
+
 .meta-row {
   display: flex;
   flex-wrap: wrap;
