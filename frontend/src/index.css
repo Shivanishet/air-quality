@@ -1,11 +1,4 @@
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-body {
-  font-family: Arial, sans-serif;
-  background: #f4f7fb;
-  color: #172033;
-}
+@import "./styles/tokens.css";
+@import "./styles/layout.css";
+@import "./styles/ui.css";
+@import "./styles/dashboard.css";

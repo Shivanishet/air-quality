@@ -10,7 +10,7 @@ import {
   Legend,
 } from "recharts";
 
-function ForecastChart({ data = [] }) {
+function ForecastChart({ data = [], compact = false }) {
   const chartData = data.map((item) => ({
     time: new Date(item.forecast_time).toLocaleTimeString("en-IN", {
       hour: "2-digit",
@@ -24,18 +24,20 @@ function ForecastChart({ data = [] }) {
 
   return (
     <div className="chart-card">
-      <h3>24-Hour AQI Forecast</h3>
+      {!compact && <h3>24-Hour AQI Forecast</h3>}
 
-      <p className="forecast-description">
-        Predicted AQI with lower and upper estimates from the model's
-        individual decision trees.
-      </p>
+      {!compact && (
+        <p className="forecast-description">
+          Predicted AQI with lower and upper estimates from the model's
+          individual decision trees.
+        </p>
+      )}
 
       {chartData.length === 0 ? (
         <p>No forecast data available.</p>
       ) : (
         <>
-          <ResponsiveContainer width="100%" height={320}>
+          <ResponsiveContainer width="100%" height={compact ? 220 : 320}>
             <LineChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" />
 
@@ -57,9 +59,9 @@ function ForecastChart({ data = [] }) {
                 type="monotone"
                 dataKey="predicted_us_aqi"
                 name="Predicted AQI"
-                stroke="#16a34a"
+                stroke="#16A34A"
                 strokeWidth={3}
-                dot={{ r: 3 }}
+                dot={compact ? false : { r: 3 }}
                 activeDot={{ r: 6 }}
               />
 
@@ -67,7 +69,7 @@ function ForecastChart({ data = [] }) {
                 type="monotone"
                 dataKey="lower_estimate"
                 name="Lower Estimate"
-                stroke="#3b82f6"
+                stroke="#0F766E"
                 strokeWidth={2}
                 strokeDasharray="5 5"
                 dot={false}
@@ -77,7 +79,7 @@ function ForecastChart({ data = [] }) {
                 type="monotone"
                 dataKey="upper_estimate"
                 name="Upper Estimate"
-                stroke="#ef4444"
+                stroke="#EA580C"
                 strokeWidth={2}
                 strokeDasharray="5 5"
                 dot={false}
@@ -85,7 +87,8 @@ function ForecastChart({ data = [] }) {
             </LineChart>
           </ResponsiveContainer>
 
-          <div className="forecast-spread-list">
+          {!compact && (
+            <div className="forecast-spread-list">
             <h4>Prediction Estimates</h4>
 
             {chartData.slice(0, 5).map((item, index) => (
@@ -105,13 +108,16 @@ function ForecastChart({ data = [] }) {
                 </span>
               </div>
             ))}
-          </div>
+            </div>
+          )}
 
-          <p className="forecast-note">
-            Note: These estimates represent variation among individual
-            decision trees. They are not calibrated confidence intervals
-            or guaranteed AQI ranges.
-          </p>
+          {!compact && (
+            <p className="forecast-note">
+              Note: These estimates represent variation among individual
+              decision trees. They are not calibrated confidence intervals
+              or guaranteed AQI ranges.
+            </p>
+          )}
         </>
       )}
     </div>

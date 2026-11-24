@@ -1,77 +1,50 @@
-import { useState } from "react";
-import {
-  Activity,
-  LayoutDashboard,
-  Menu,
-  X,
-} from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { ChevronRight, MapPin, Menu, UserRound } from "lucide-react";
+import { PAGE_META } from "../navigation";
 
-function Navbar() {
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  const scrollToSection = (id) => {
-    document.getElementById(id)?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
-
-    setMenuOpen(false);
+function Navbar({ onMenuClick }) {
+  const location = useLocation();
+  const meta = PAGE_META[location.pathname] || {
+    title: "AIGuard AI",
+    crumbs: [],
   };
 
   return (
-    <nav className="navbar">
-      <div
-        className="logo"
-        onClick={() => scrollToSection("dashboard-top")}
-      >
-        <Activity size={28} />
-        <h2>AIGuard</h2>
+    <header className="topbar">
+      <div className="topbar-left">
+        <button
+          type="button"
+          className="icon-button"
+          onClick={onMenuClick}
+          aria-label="Open navigation"
+        >
+          <Menu size={18} />
+        </button>
+
+        <nav className="breadcrumb" aria-label="Breadcrumb">
+          <Link to="/dashboard">AIGuard AI</Link>
+          {meta.crumbs.map((crumb) => (
+            <span key={crumb} style={{ display: "inline-flex", gap: 8 }}>
+              <ChevronRight size={14} />
+              <strong>{crumb}</strong>
+            </span>
+          ))}
+        </nav>
       </div>
 
-      <div className={`nav-links ${menuOpen ? "mobile-open" : ""}`}>
-        <button
-          className="nav-button active"
-          onClick={() => scrollToSection("dashboard-top")}
-        >
-          <LayoutDashboard size={18} />
-          Dashboard
-        </button>
+      <div className="topbar-right">
+        <div className="location-chip">
+          <span className="status-dot" />
+          <MapPin size={14} />
+          Bengaluru, India
+        </div>
 
-        <button
-          className="nav-button"
-          onClick={() => scrollToSection("air-quality")}
-        >
-          Air Quality
-        </button>
-
-        <button
-          className="nav-button"
-          onClick={() => scrollToSection("forecast")}
-        >
-          Forecast
-        </button>
-
-        <button
-          className="nav-button"
-          onClick={() => scrollToSection("history")}
-        >
-          History
-        </button>
+        <Link to="/profile" className="profile-link">
+          <UserRound size={16} />
+          Health profile
+        </Link>
       </div>
-
-      <div className="location">
-        <span className="status-dot"></span>
-        Bengaluru, India
-      </div>
-
-      <button
-        className="menu-toggle"
-        onClick={() => setMenuOpen(!menuOpen)}
-        aria-label="Toggle navigation menu"
-      >
-        {menuOpen ? <X size={25} /> : <Menu size={25} />}
-      </button>
-    </nav>
+    </header>
   );
 }
 

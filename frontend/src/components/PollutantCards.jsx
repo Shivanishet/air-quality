@@ -1,4 +1,4 @@
-import { Wind, Cloud, Factory, Droplets } from "lucide-react";
+import { Wind, Cloud, Factory, Droplets, Flame, Sun } from "lucide-react";
 
 function PollutantCards({ pollutants = {} }) {
   const items = [
@@ -6,8 +6,8 @@ function PollutantCards({ pollutants = {} }) {
     { name: "PM10", value: pollutants.pm10, unit: "µg/m³", icon: Cloud },
     { name: "CO", value: pollutants.carbon_monoxide, unit: "µg/m³", icon: Factory },
     { name: "NO₂", value: pollutants.nitrogen_dioxide, unit: "µg/m³", icon: Droplets },
-    { name: "SO₂", value: pollutants.sulphur_dioxide, unit: "µg/m³", icon: Wind },
-    { name: "Ozone", value: pollutants.ozone, unit: "µg/m³", icon: Cloud },
+    { name: "SO₂", value: pollutants.sulphur_dioxide, unit: "µg/m³", icon: Flame },
+    { name: "Ozone", value: pollutants.ozone, unit: "µg/m³", icon: Sun },
   ];
 
   return (

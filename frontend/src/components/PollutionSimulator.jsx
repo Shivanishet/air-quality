@@ -129,6 +129,25 @@ function PollutionSimulator({ pollutants }) {
 
       {/* RESULTS */}
 
+      {(hasPM25 || hasPM10) && (
+        <div className="compare-bars" style={{ margin: "16px 0" }}>
+          {hasPM25 && (
+            <div className="compare-item">
+              <h4>PM2.5 before / after</h4>
+              <p>Current: {pm25.toFixed(2)} µg/m³</p>
+              <p>Simulated: {simulatedPM25.toFixed(2)} µg/m³</p>
+            </div>
+          )}
+          {hasPM10 && (
+            <div className="compare-item">
+              <h4>PM10 before / after</h4>
+              <p>Current: {pm10.toFixed(2)} µg/m³</p>
+              <p>Simulated: {simulatedPM10.toFixed(2)} µg/m³</p>
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="simulator-results">
         <h4>Scenario Results</h4>
 

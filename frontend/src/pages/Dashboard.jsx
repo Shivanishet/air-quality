@@ -1,43 +1,58 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  Bell,
+  Bot,
+  CalendarClock,
+  CloudSun,
+  HeartPulse,
+  History,
+  LayoutDashboard,
+  MapPin,
+  RefreshCw,
+  Shield,
+  SlidersHorizontal,
+  TrendingUp,
+  Wind,
+} from "lucide-react";
 
-import { useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
-
-import Navbar from "../components/Navbar";
-import AQICard from "../components/AQICard";
+import AQIBadge from "../components/ui/AQIBadge";
+import ErrorState from "../components/ui/ErrorState";
+import LoadingState from "../components/ui/LoadingState";
 import PollutantCards from "../components/PollutantCards";
-import AQIChart from "../components/AQIChart";
 import ForecastChart from "../components/ForecastChart";
-import DateFilter from "../components/DateFilter";
-import Recommendations from "../components/Recommendations";
-import AIGuardChat from "../components/AIGuardChat";
-import ExposureAssessment from "../components/ExposureAssessment";
-import SmartActivityPlanner from "../components/SmartActivityPlanner";
-import PollutionSimulator from "../components/PollutionSimulator";
-import PollutionAlerts from "../components/PollutionAlerts";
-import LocationSearch from "../components/LocationSearch";
-import HealthProfile from "../components/HealthProfile";
-import PollutionTrends from "../components/PollutionTrends";
-
+import AQIChart from "../components/AQIChart";
+import { NAV_ITEMS } from "../navigation";
+import { getAqiMeta } from "../utils/aqi";
 import {
   getCurrentAQI,
   getForecast,
   getHistory,
+  getPollutionTrends,
 } from "../services/api";
 
-import "../styles/dashboard.css";
+const ICONS = {
+  LayoutDashboard,
+  Wind,
+  CloudSun,
+  History,
+  TrendingUp,
+  HeartPulse,
+  CalendarClock,
+  Shield,
+  SlidersHorizontal,
+  MapPin,
+  Bell,
+  Bot,
+};
 
 function Dashboard() {
   const [current, setCurrent] = useState(null);
   const [forecast, setForecast] = useState([]);
   const [history, setHistory] = useState([]);
-
-  const [startDate, setStartDate] = useState("2026-11-01");
-  const [endDate, setEndDate] = useState("2026-11-02");
-
+  const [trends, setTrends] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [filterLoading, setFilterLoading] = useState(false);
-
   const [lastUpdated, setLastUpdated] = useState(null);
   const [error, setError] = useState("");
 
@@ -46,17 +61,18 @@ function Dashboard() {
       setLoading(true);
       setError("");
 
-      const [currentRes, forecastRes, historyRes] =
+      const [currentRes, forecastRes, historyRes, trendsRes] =
         await Promise.all([
           getCurrentAQI(),
           getForecast(),
-          getHistory(startDate, endDate),
+          getHistory("2026-11-01", "2026-11-02"),
+          getPollutionTrends("2026-10-01", "2026-11-02"),
         ]);
 
       setCurrent(currentRes.data);
       setForecast(forecastRes.data.forecast || []);
       setHistory(historyRes.data.history || []);
-
+      setTrends(trendsRes.data);
       setLastUpdated(new Date());
     } catch (err) {
       console.error("Dashboard API error:", err);
@@ -72,7 +88,6 @@ function Dashboard() {
     loadDashboard();
   }, []);
 
-  // Refresh current AQI and forecast
   const refreshData = async () => {
     try {
       setRefreshing(true);
@@ -94,214 +109,170 @@ function Dashboard() {
     }
   };
 
-  // Apply historical date filter
-  const applyDateFilter = async () => {
-    if (!startDate || !endDate) {
-      setError("Please select both start and end dates.");
-      return;
-    }
+  const aqi = current?.us_aqi;
+  const meta = getAqiMeta(aqi);
 
-    if (startDate > endDate) {
-      setError("Start date cannot be after end date.");
-      return;
-    }
+  const forecastStats = useMemo(() => {
+    if (!forecast.length) return null;
+    const values = forecast.map((item) => Number(item.predicted_us_aqi));
+    return {
+      high: Math.max(...values),
+      low: Math.min(...values),
+    };
+  }, [forecast]);
 
-    try {
-      setFilterLoading(true);
-      setError("");
-
-      const response = await getHistory(startDate, endDate);
-      setHistory(response.data.history || []);
-    } catch (err) {
-      console.error("History API error:", err);
-      setError("Unable to load historical data.");
-    } finally {
-      setFilterLoading(false);
-    }
-  };
+  const alertPreview =
+    aqi == null
+      ? "Waiting for live AQI."
+      : Number(aqi) > 100
+        ? "Elevated pollution — open alerts for personalized guidance."
+        : "No critical AQI alert right now.";
 
   if (loading) {
-    return (
-      <h2 className="loading">
-        Loading AIGuard Dashboard...
-      </h2>
-    );
+    return <LoadingState message="Loading AIGuard overview..." />;
   }
 
   return (
-    <div className="dashboard">
-      <Navbar />
-
-      <main className="dashboard-content">
-
-        {/* PAGE HEADING */}
-
-        <div className="page-heading" id="dashboard-top">
-          <div>
-            <h1>Air Quality Dashboard</h1>
-            <p>
-              Monitor and understand Bengaluru's air quality.
-            </p>
-          </div>
-
-          <div className="dashboard-actions">
-            <button
-              className="refresh-button"
-              onClick={refreshData}
-              disabled={refreshing}
-            >
-              <RefreshCw
-                size={17}
-                className={refreshing ? "spinning" : ""}
-              />
-
-              {refreshing ? "Refreshing..." : "Refresh AQI"}
-            </button>
-
-            {lastUpdated && (
-              <p className="last-updated">
-                Last updated:{" "}
-                {lastUpdated.toLocaleTimeString("en-IN")}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {error && (
-          <p className="error-message">{error}</p>
-        )}
-
-        {/* CURRENT AQI */}
-
-        <AQICard
-          aqi={current?.us_aqi}
-          category={current?.category}
-        />
-
-        {/* MULTI-LOCATION AIR QUALITY */}
-
-        <h2 className="section-title" id="locations">
-          Multi-Location Air Quality Monitoring
-        </h2>
-
-        <LocationSearch />
-
-        {/* PERSONALIZED POLLUTION ALERTS */}
-
-        <h2 className="section-title" id="alerts">
-          Personalized Pollution Alerts
-        </h2>
-
-        <PollutionAlerts
-          aqi={current?.us_aqi}
-          category={current?.category}
-          pollutants={current?.pollutants}
-        />
-
-        {/* POLLUTANTS */}
-
-        <h2 className="section-title" id="air-quality">
-          Pollutant Levels
-        </h2>
-
-        <PollutantCards pollutants={current?.pollutants} />
-
-        {/* POLLUTION EXPOSURE ASSESSMENT */}
-
-        <h2 className="section-title" id="exposure">
-          Pollution Exposure Assessment
-        </h2>
-
-        <ExposureAssessment />
-
-        {/* PERSONALIZED HEALTH RISK ASSESSMENT */}
-
-        <h2 className="section-title" id="health-risk">
-          Personalized Health Risk Assessment
-        </h2>
-
-        <HealthProfile />
-
-        {/* SMART ACTIVITY-TIME PLANNER */}
-
-        <h2 className="section-title" id="planner">
-          Smart Activity-Time Planner
-        </h2>
-
-        <SmartActivityPlanner />
-
-        {/* WHAT-IF POLLUTION SIMULATOR */}
-
-        <h2 className="section-title" id="simulator">
-          What-If Pollution Simulator
-        </h2>
-
-        <PollutionSimulator pollutants={current?.pollutants} />
-
-        {/* AQI CHARTS */}
-
-        <h2 className="section-title">
-          Air Quality Trends
-        </h2>
-
-        <div className="charts-grid">
-          <AQIChart data={history} />
-
-          <div id="forecast">
-            <ForecastChart data={forecast} />
-          </div>
-        </div>
-
-        {/* HISTORICAL DATA */}
-
-        <h2 className="section-title" id="history">
-          Historical Data
-        </h2>
-
-        <DateFilter
-          startDate={startDate}
-          endDate={endDate}
-          setStartDate={setStartDate}
-          setEndDate={setEndDate}
-          onApply={applyDateFilter}
-        />
-
-        {filterLoading && (
-          <p className="loading-message">
-            Updating historical AQI data...
+    <div>
+      <div className="page-header">
+        <div>
+          <h1>Air quality overview</h1>
+          <p>
+            Monitor Bengaluru conditions and jump into forecasting, exposure,
+            and health-aware planning tools.
           </p>
-        )}
+        </div>
+        <div className="dashboard-actions">
+          <button
+            className="refresh-button"
+            onClick={refreshData}
+            disabled={refreshing}
+            type="button"
+          >
+            <RefreshCw size={17} className={refreshing ? "spinning" : ""} />
+            {refreshing ? "Refreshing..." : "Refresh AQI"}
+          </button>
+        </div>
+      </div>
 
-        <p className="record-count">
-          Showing {history.length} historical records
-        </p>
+      <ErrorState message={error} />
 
-        {/* POLLUTION TREND ANALYSIS */}
+      <section className="dash-hero">
+        <div className="dash-hero-inner">
+          <div>
+            <p className="card-label">Current Bengaluru AQI</p>
+            <h2>{aqi ?? "--"}</h2>
+            <AQIBadge aqi={aqi} category={current?.category || meta.label} />
+            <p style={{ marginTop: 14, maxWidth: 520, opacity: 0.92 }}>
+              {current?.health_message || "Live air quality is loading."}
+            </p>
+            <div className="meta-row" style={{ color: "rgba(255,255,255,0.8)" }}>
+              {lastUpdated && (
+                <span>Last updated {lastUpdated.toLocaleTimeString("en-IN")}</span>
+              )}
+              <span>Source: {current?.data_source || "Open-Meteo"}</span>
+            </div>
+          </div>
+          <div className="dash-ring" style={{ borderColor: meta.ring }}>
+            <span>AQI</span>
+            <strong>{aqi ?? "--"}</strong>
+          </div>
+        </div>
+      </section>
 
-        <div id="pollution-trends">
-          <PollutionTrends />
+      <h2 className="section-title">Important pollutant readings</h2>
+      <PollutantCards pollutants={current?.pollutants} />
+
+      <div className="preview-grid">
+        <div className="preview-card">
+          <div className="preview-card-head">
+            <h3>24-hour forecast</h3>
+            <Link className="btn-secondary" to="/forecast">
+              View Details
+            </Link>
+          </div>
+          {forecastStats && (
+            <p className="meta-row">
+              <span>High {forecastStats.high.toFixed(0)}</span>
+              <span>Low {forecastStats.low.toFixed(0)}</span>
+            </p>
+          )}
+          <ForecastChart data={forecast} compact />
         </div>
 
-        {/* PERSONALIZED HEALTH RECOMMENDATIONS */}
+        <div className="preview-card">
+          <div className="preview-card-head">
+            <h3>Historical AQI</h3>
+            <Link className="btn-secondary" to="/historical-data">
+              View Details
+            </Link>
+          </div>
+          <p className="meta-row">
+            Preview window: 1–2 Nov 2026 · {history.length} records
+          </p>
+          <AQIChart data={history} compact />
+        </div>
+      </div>
 
-        <h2
-          className="section-title"
-          id="recommendations"
-        >
-          Personalized Health Recommendations
-        </h2>
+      <div className="stat-grid" style={{ marginBottom: 18 }}>
+        <div className="stat-card">
+          <span>Current status</span>
+          <strong>{current?.category || meta.label}</strong>
+          <small>{current?.recommendation || "Refresh to load guidance."}</small>
+        </div>
+        <div className="stat-card">
+          <span>Recent pollution alerts</span>
+          <strong>{Number(aqi) > 100 ? "Attention" : "Stable"}</strong>
+          <small>{alertPreview}</small>
+          <Link to="/alerts" className="btn-ghost" style={{ marginTop: 10 }}>
+            View Details
+          </Link>
+        </div>
+        <div className="stat-card">
+          <span>Pollution trend</span>
+          <strong>
+            {trends?.summary?.trend_direction
+              ? trends.summary.trend_direction
+              : "--"}
+          </strong>
+          <small>
+            Average AQI {trends?.summary?.average_aqi ?? "--"} over the selected
+            history window.
+          </small>
+          <Link
+            to="/pollution-trends"
+            className="btn-ghost"
+            style={{ marginTop: 10 }}
+          >
+            View Details
+          </Link>
+        </div>
+        <div className="stat-card">
+          <span>AI assistant</span>
+          <strong>Ask AIGuard</strong>
+          <small>Questions about AQI, pollutants, and health effects.</small>
+          <Link to="/assistant" className="btn-ghost" style={{ marginTop: 10 }}>
+            View Details
+          </Link>
+        </div>
+      </div>
 
-        <Recommendations />
-
-        {/* AI AIR QUALITY ASSISTANT */}
-
-        <h2 className="section-title">
-          AI Air Quality Assistant
-        </h2>
-
-        <AIGuardChat />
-
-      </main>
+      <h2 className="section-title">Explore the platform</h2>
+      <div className="feature-grid">
+        {NAV_ITEMS.filter((item) => item.to !== "/dashboard").map((item) => {
+          const Icon = ICONS[item.icon];
+          return (
+            <Link key={item.to} to={item.to} className="feature-card">
+              <div className="feature-icon">
+                <Icon size={18} />
+              </div>
+              <h3>{item.label}</h3>
+              <p>{item.description}</p>
+              <span>View Details →</span>
+            </Link>
+          );
+        })}
+      </div>
     </div>
   );
 }
