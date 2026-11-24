@@ -1,0 +1,18 @@
+# API keys and environment variables
+backend/.env
+.env
+
+# Python
+backend/venv/
+__pycache__/
+*.pyc
+
+# RAG vector database
+backend/knowledge_base/chroma_db/
+
+# React
+frontend/node_modules/
+frontend/dist/
+
+# IDE
+.vscode/
