@@ -90,10 +90,10 @@ export function getForecastActivityGuidance(aqi) {
 }
 
 export const POLLUTANT_ITEMS = [
-  { key: "pm2_5", name: "PM2.5", unit: "µg/m³" },
-  { key: "pm10", name: "PM10", unit: "µg/m³" },
-  { key: "carbon_monoxide", name: "CO", unit: "µg/m³" },
-  { key: "nitrogen_dioxide", name: "NO₂", unit: "µg/m³" },
-  { key: "sulphur_dioxide", name: "SO₂", unit: "µg/m³" },
+  { key: "pm2_5", name: "Fine particulate matter (PM2.5)", unit: "µg/m³" },
+  { key: "pm10", name: "Coarse particulate matter (PM10)", unit: "µg/m³" },
+  { key: "carbon_monoxide", name: "Carbon monoxide", unit: "µg/m³" },
+  { key: "nitrogen_dioxide", name: "Nitrogen dioxide", unit: "µg/m³" },
+  { key: "sulphur_dioxide", name: "Sulphur dioxide", unit: "µg/m³" },
   { key: "ozone", name: "Ozone", unit: "µg/m³" },
 ];

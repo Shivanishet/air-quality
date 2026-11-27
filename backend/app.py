@@ -1,14 +1,20 @@
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, session
 import pandas as pd
 import numpy as np
 import joblib
 import requests
+import os
+import secrets
+from datetime import timedelta
 from pathlib import Path
 
+from auth import auth_blueprint, initialize_auth_db
+from database.connection import check_database_connection
 from rag.answer import generate_answer
 from exposure.calculator import calculate_exposure
 from exposure.health_risk import assess_health_risk
+from pymongo.errors import PyMongoError
 
 app = Flask(__name__)
 
@@ -18,6 +24,32 @@ app = Flask(__name__)
 # =====================================
 
 BASE_DIR = Path(__file__).resolve().parent
+
+session_secret = os.environ.get("AIGUARD_SESSION_SECRET")
+if not session_secret and os.environ.get("FLASK_ENV") == "production":
+    raise RuntimeError("AIGUARD_SESSION_SECRET must be set in production.")
+
+app.secret_key = session_secret or secrets.token_hex(32)
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=14)
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = (
+    os.environ.get("AIGUARD_COOKIE_SECURE", "").lower() == "true"
+)
+app.config["AUTH_DATABASE_PATH"] = str(BASE_DIR / "data" / "users.sqlite3")
+initialize_auth_db(app.config["AUTH_DATABASE_PATH"])
+app.register_blueprint(auth_blueprint)
+
+
+@app.before_request
+def require_signed_in_user():
+    if (
+        request.path.startswith("/api/")
+        and request.path not in {"/api/health", "/api/database/health"}
+        and request.blueprint != "auth"
+        and not session.get("user")
+    ):
+        return jsonify({"error": "Please sign in to continue."}), 401
 
 MODEL_PATH = BASE_DIR / "models" / "extra_trees_aqi_model.pkl"
 HISTORY_PATH = BASE_DIR / "data" / "processed" / "bengaluru_openmeteo_cleaned.csv"
@@ -415,6 +447,26 @@ def health():
     })
 
 
+@app.route("/api/database/health")
+def database_health():
+    try:
+        check_database_connection()
+    except (PyMongoError, RuntimeError, ValueError) as error:
+        app.logger.warning(
+            "MongoDB health check failed (%s).",
+            type(error).__name__,
+        )
+        return jsonify({
+            "status": "unavailable",
+            "database": "disconnected",
+        }), 503
+
+    return jsonify({
+        "status": "healthy",
+        "database": "connected",
+    })
+
+
 # =====================================
 # CITY SEARCH API
 # =====================================
@@ -436,10 +488,14 @@ def search_city():
                 "error": "City name is too long."
             }), 400
 
+        search_name = {
+            "mangalore": "Mangaluru",
+        }.get(city_name.casefold(), city_name)
+
         response = requests.get(
             "https://geocoding-api.open-meteo.com/v1/search",
             params={
-                "name": city_name,
+                "name": search_name,
                 "count": 10,
                 "language": "en",
                 "format": "json"
@@ -485,6 +541,110 @@ def search_city():
             "error": "Unable to search cities.",
             "details": str(e)
         }), 500
+
+
+@app.route("/api/location-conditions")
+def location_conditions():
+    latitude = request.args.get("latitude", type=float)
+    longitude = request.args.get("longitude", type=float)
+
+    if latitude is None or not np.isfinite(latitude) or not -90 <= latitude <= 90:
+        return jsonify({"error": "Invalid latitude."}), 400
+
+    if longitude is None or not np.isfinite(longitude) or not -180 <= longitude <= 180:
+        return jsonify({"error": "Invalid longitude."}), 400
+
+    try:
+        response = requests.get(
+            "https://api.open-meteo.com/v1/forecast",
+            params={
+                "latitude": latitude,
+                "longitude": longitude,
+                "current": (
+                    "temperature_2m,relative_humidity_2m,is_day,"
+                    "precipitation,weather_code,wind_speed_10m"
+                ),
+                "timezone": "auto",
+            },
+            timeout=15,
+        )
+        response.raise_for_status()
+        return jsonify(response.json())
+    except requests.exceptions.RequestException as e:
+        return jsonify({
+            "error": "Weather service unavailable.",
+            "details": str(e),
+        }), 502
+
+
+@app.route("/api/route")
+def location_route():
+    coordinate_names = (
+        "origin_latitude",
+        "origin_longitude",
+        "destination_latitude",
+        "destination_longitude",
+    )
+    coordinates = {
+        name: request.args.get(name, type=float)
+        for name in coordinate_names
+    }
+
+    if any(value is None or not np.isfinite(value) for value in coordinates.values()):
+        return jsonify({"error": "Valid origin and destination coordinates are required."}), 400
+
+    if not -90 <= coordinates["origin_latitude"] <= 90:
+        return jsonify({"error": "Invalid origin latitude."}), 400
+    if not -180 <= coordinates["origin_longitude"] <= 180:
+        return jsonify({"error": "Invalid origin longitude."}), 400
+    if not -90 <= coordinates["destination_latitude"] <= 90:
+        return jsonify({"error": "Invalid destination latitude."}), 400
+    if not -180 <= coordinates["destination_longitude"] <= 180:
+        return jsonify({"error": "Invalid destination longitude."}), 400
+
+    try:
+        response = requests.get(
+            "https://router.project-osrm.org/route/v1/driving/"
+            f"{coordinates['origin_longitude']},{coordinates['origin_latitude']};"
+            f"{coordinates['destination_longitude']},{coordinates['destination_latitude']}",
+            params={"overview": "full", "geometries": "geojson", "steps": "false"},
+            timeout=20,
+        )
+        response.raise_for_status()
+        data = response.json()
+        routes = data.get("routes", [])
+        if data.get("code") != "Ok" or not routes:
+            return jsonify({"error": "No driving route was found."}), 404
+
+        route = routes[0]
+        distance_meters = route["distance"]
+        osrm_duration_seconds = route["duration"]
+        if distance_meters < 30000:
+            baseline_speed_kmh = 30
+        elif distance_meters < 100000:
+            baseline_speed_kmh = 45
+        else:
+            baseline_speed_kmh = 55
+        regional_duration_seconds = (
+            distance_meters / (baseline_speed_kmh * 1000 / 3600)
+        )
+
+        return jsonify({
+            "distance_meters": distance_meters,
+            "duration_seconds": round(
+                max(osrm_duration_seconds, regional_duration_seconds)
+            ),
+            "geometry": route["geometry"]["coordinates"],
+            "data_source": "OpenStreetMap via OSRM",
+            "duration_basis": (
+                "Distance-based road-speed estimate; live traffic is not included."
+            ),
+        })
+    except requests.exceptions.RequestException as e:
+        return jsonify({
+            "error": "Route service unavailable.",
+            "details": str(e),
+        }), 502
 
 
 # =====================================
@@ -1221,7 +1381,13 @@ def ask_aiguard():
                 "error": "Question must be 1000 characters or fewer."
             }), 400
 
-        answer = generate_answer(question)
+        location_context = data.get("location_context", "")
+        if not isinstance(location_context, str) or len(location_context) > 2000:
+            return jsonify({
+                "error": "Location context must be 2000 characters or fewer."
+            }), 400
+
+        answer = generate_answer(question, location_context=location_context)
 
         return jsonify({
             "question": question,

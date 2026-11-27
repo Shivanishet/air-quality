@@ -50,7 +50,7 @@ function Forecast() {
     <div>
       <PageHeader
         title="AQI forecast"
-        description="Hourly Extra Trees predictions for Bengaluru, including lower and upper tree-spread estimates."
+        description="See the expected air quality for each hour of the next day. Dashed lines show a lower and upper estimate when the forecast is less certain."
       />
 
       <ErrorState message={error} />
@@ -60,12 +60,12 @@ function Forecast() {
           <StatCard label="Highest predicted AQI" value={stats.high.toFixed(1)} />
           <StatCard label="Lowest predicted AQI" value={stats.low.toFixed(1)} />
           <StatCard
-            label="Forecast hours"
+            label="Hours covered"
             value={meta?.forecast_hours ?? forecast.length}
-            detail={meta?.model}
+            detail={meta?.data_source}
           />
           <StatCard
-            label="Last observation"
+            label="Latest reading"
             value={
               meta?.last_observation
                 ? new Date(meta.last_observation).toLocaleTimeString("en-IN")

@@ -56,7 +56,7 @@ export const NAV_ITEMS = [
   {
     to: "/hotspots",
     label: "Pollution Hotspots",
-    description: "Search cities and rank locations by live AQI.",
+    description: "Check an area on the map, compare cities, and ask the AI guide.",
     icon: "MapPin",
   },
   {

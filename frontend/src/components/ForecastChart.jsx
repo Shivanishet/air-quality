@@ -1,14 +1,5 @@
 
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-} from "recharts";
+import LineSeriesChart from "./ui/LineSeriesChart";
 
 function ForecastChart({ data = [], compact = false }) {
   const chartData = data.map((item) => ({
@@ -28,8 +19,8 @@ function ForecastChart({ data = [], compact = false }) {
 
       {!compact && (
         <p className="forecast-description">
-          Predicted AQI with lower and upper estimates from the model's
-          individual decision trees.
+          The solid line is the expected AQI. Dashed lines show a possible
+          lower and upper range.
         </p>
       )}
 
@@ -37,59 +28,20 @@ function ForecastChart({ data = [], compact = false }) {
         <p>No forecast data available.</p>
       ) : (
         <>
-          <ResponsiveContainer width="100%" height={compact ? 220 : 320}>
-            <LineChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" />
-
-              <XAxis dataKey="time" />
-
-              <YAxis
-                domain={["auto", "auto"]}
-                label={{
-                  value: "AQI",
-                  angle: -90,
-                  position: "insideLeft",
-                }}
-              />
-
-              <Tooltip />
-              <Legend />
-
-              <Line
-                type="monotone"
-                dataKey="predicted_us_aqi"
-                name="Predicted AQI"
-                stroke="#16A34A"
-                strokeWidth={3}
-                dot={compact ? false : { r: 3 }}
-                activeDot={{ r: 6 }}
-              />
-
-              <Line
-                type="monotone"
-                dataKey="lower_estimate"
-                name="Lower Estimate"
-                stroke="#0F766E"
-                strokeWidth={2}
-                strokeDasharray="5 5"
-                dot={false}
-              />
-
-              <Line
-                type="monotone"
-                dataKey="upper_estimate"
-                name="Upper Estimate"
-                stroke="#EA580C"
-                strokeWidth={2}
-                strokeDasharray="5 5"
-                dot={false}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+          <LineSeriesChart
+            data={chartData}
+            xKey="time"
+            ariaLabel="24-hour AQI forecast chart"
+            series={[
+              { dataKey: "predicted_us_aqi", name: "Predicted AQI", color: "#16A34A" },
+              { dataKey: "lower_estimate", name: "Lower estimate", color: "#0F766E", dash: "7 5" },
+              { dataKey: "upper_estimate", name: "Upper estimate", color: "#EA580C", dash: "7 5" },
+            ]}
+          />
 
           {!compact && (
             <div className="forecast-spread-list">
-            <h4>Prediction Estimates</h4>
+            <h4>Example hourly estimates</h4>
 
             {chartData.slice(0, 5).map((item, index) => (
               <div className="forecast-spread-row" key={index}>
@@ -104,7 +56,7 @@ function ForecastChart({ data = [], compact = false }) {
                 </span>
 
                 <span>
-                  Spread: {item.model_spread}
+                  Difference: {item.model_spread}
                 </span>
               </div>
             ))}

@@ -1,9 +1,18 @@
 # API keys and environment variables
 backend/.env
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets/
 
 # Python
 backend/venv/
+data/users.sqlite3
 __pycache__/
 *.pyc
 

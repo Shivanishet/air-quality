@@ -9,18 +9,18 @@ import { getHistory } from "../services/api";
 
 function HistoricalData() {
   const [history, setHistory] = useState([]);
-  const [startDate, setStartDate] = useState("2026-11-01");
-  const [endDate, setEndDate] = useState("2026-11-02");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [appliedRange, setAppliedRange] = useState({
-    start: "2026-11-01",
-    end: "2026-11-02",
+    start: "All available",
+    end: "latest",
   });
   const [loading, setLoading] = useState(true);
   const [filterLoading, setFilterLoading] = useState(false);
   const [error, setError] = useState("");
 
   const loadHistory = async (start, end, isFilter = false) => {
-    if (!start || !end) {
+    if ((start && !end) || (!start && end)) {
       setError("Please select both start and end dates.");
       return;
     }
@@ -35,9 +35,15 @@ function HistoricalData() {
       else setLoading(true);
       setError("");
 
-      const response = await getHistory(start, end);
+      const response = await getHistory(start || undefined, end || undefined);
       setHistory(response.data.history || []);
-      setAppliedRange({ start, end });
+      const timestamps = (response.data.history || [])
+        .map((item) => item.timestamp)
+        .filter(Boolean);
+      setAppliedRange({
+        start: start || (timestamps.length ? new Date(timestamps[0]).toISOString().slice(0, 10) : "All available"),
+        end: end || (timestamps.length ? new Date(timestamps[timestamps.length - 1]).toISOString().slice(0, 10) : "latest"),
+      });
     } catch (err) {
       console.error("History API error:", err);
       setError("Unable to load historical data.");
@@ -48,7 +54,8 @@ function HistoricalData() {
   };
 
   useEffect(() => {
-    loadHistory(startDate, endDate);
+    const timer = window.setTimeout(() => loadHistory("", ""), 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const values = history
@@ -68,7 +75,7 @@ function HistoricalData() {
     <div>
       <PageHeader
         title="Historical air quality"
-        description="Inspect stored Bengaluru AQI readings for a date range using the existing history API."
+        description="See how Bengaluru's air quality has changed over time. Choose dates to focus on a period."
       />
 
       <ErrorState message={error} />

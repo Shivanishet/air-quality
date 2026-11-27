@@ -1,78 +1,60 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  Bell,
-  Bot,
-  CalendarClock,
-  CloudSun,
-  HeartPulse,
-  History,
-  LayoutDashboard,
-  MapPin,
-  RefreshCw,
-  Shield,
-  SlidersHorizontal,
-  TrendingUp,
-  Wind,
-} from "lucide-react";
+import { RefreshCw } from "lucide-react";
 
 import AQIBadge from "../components/ui/AQIBadge";
+import AIGuardChat from "../components/AIGuardChat";
+import AreaMap from "../components/AreaMap";
 import ErrorState from "../components/ui/ErrorState";
 import LoadingState from "../components/ui/LoadingState";
 import PollutantCards from "../components/PollutantCards";
 import ForecastChart from "../components/ForecastChart";
 import AQIChart from "../components/AQIChart";
-import { NAV_ITEMS } from "../navigation";
 import { getAqiMeta } from "../utils/aqi";
 import {
   getCurrentAQI,
   getForecast,
   getHistory,
-  getPollutionTrends,
 } from "../services/api";
-
-const ICONS = {
-  LayoutDashboard,
-  Wind,
-  CloudSun,
-  History,
-  TrendingUp,
-  HeartPulse,
-  CalendarClock,
-  Shield,
-  SlidersHorizontal,
-  MapPin,
-  Bell,
-  Bot,
-};
 
 function Dashboard() {
   const [current, setCurrent] = useState(null);
   const [forecast, setForecast] = useState([]);
   const [history, setHistory] = useState([]);
-  const [trends, setTrends] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [error, setError] = useState("");
+  const [locationContext, setLocationContext] = useState("");
 
   const loadDashboard = async () => {
     try {
       setLoading(true);
       setError("");
 
-      const [currentRes, forecastRes, historyRes, trendsRes] =
-        await Promise.all([
-          getCurrentAQI(),
-          getForecast(),
-          getHistory("2026-11-01", "2026-11-02"),
-          getPollutionTrends("2026-10-01", "2026-11-02"),
-        ]);
+      const results = await Promise.allSettled([
+        getCurrentAQI(),
+        getForecast(),
+        getHistory(),
+      ]);
+      const labels = ["live AQI", "forecast", "historical AQI"];
+      const failures = [];
 
-      setCurrent(currentRes.data);
-      setForecast(forecastRes.data.forecast || []);
-      setHistory(historyRes.data.history || []);
-      setTrends(trendsRes.data);
+      results.forEach((result, index) => {
+        if (result.status === "rejected") {
+          failures.push(labels[index]);
+          return;
+        }
+
+        const { data } = result.value;
+        if (index === 0) setCurrent(data);
+        if (index === 1) setForecast(data.forecast || []);
+        if (index === 2) setHistory(data.history || []);
+      });
+
+      if (failures.length > 0) {
+        setError(`Unable to load ${failures.join(", ")}. Other dashboard data is still available.`);
+      }
       setLastUpdated(new Date());
     } catch (err) {
       console.error("Dashboard API error:", err);
@@ -85,7 +67,8 @@ function Dashboard() {
   };
 
   useEffect(() => {
-    loadDashboard();
+    const timer = window.setTimeout(loadDashboard, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const refreshData = async () => {
@@ -93,17 +76,27 @@ function Dashboard() {
       setRefreshing(true);
       setError("");
 
-      const [currentRes, forecastRes] = await Promise.all([
+      const results = await Promise.allSettled([
         getCurrentAQI(),
         getForecast(),
       ]);
 
-      setCurrent(currentRes.data);
-      setForecast(forecastRes.data.forecast || []);
+      if (results[0].status === "fulfilled") {
+        setCurrent(results[0].value.data);
+      }
+      if (results[1].status === "fulfilled") {
+        setForecast(results[1].value.data.forecast || []);
+      }
+      const failedRequests = results.flatMap((result, index) =>
+        result.status === "rejected" ? [index === 0 ? "live AQI" : "forecast"] : []
+      );
+      if (failedRequests.length > 0) {
+        throw new Error(`Unable to refresh ${failedRequests.join(" and ")}.`);
+      }
       setLastUpdated(new Date());
     } catch (err) {
       console.error("Refresh error:", err);
-      setError("Unable to refresh air quality data.");
+      setError(err.message || "Unable to refresh air quality data.");
     } finally {
       setRefreshing(false);
     }
@@ -121,13 +114,6 @@ function Dashboard() {
     };
   }, [forecast]);
 
-  const alertPreview =
-    aqi == null
-      ? "Waiting for live AQI."
-      : Number(aqi) > 100
-        ? "Elevated pollution — open alerts for personalized guidance."
-        : "No critical AQI alert right now.";
-
   if (loading) {
     return <LoadingState message="Loading AIGuard overview..." />;
   }
@@ -138,8 +124,8 @@ function Dashboard() {
         <div>
           <h1>Air quality overview</h1>
           <p>
-            Monitor Bengaluru conditions and jump into forecasting, exposure,
-            and health-aware planning tools.
+            See today's air quality, follow the outlook, and find simple ways
+            to protect your health.
           </p>
         </div>
         <div className="dashboard-actions">
@@ -208,71 +194,25 @@ function Dashboard() {
             </Link>
           </div>
           <p className="meta-row">
-            Preview window: 1–2 Nov 2026 · {history.length} records
+            Latest available history · {history.length} records
           </p>
           <AQIChart data={history} compact />
         </div>
       </div>
 
-      <div className="stat-grid" style={{ marginBottom: 18 }}>
-        <div className="stat-card">
-          <span>Current status</span>
-          <strong>{current?.category || meta.label}</strong>
-          <small>{current?.recommendation || "Refresh to load guidance."}</small>
-        </div>
-        <div className="stat-card">
-          <span>Recent pollution alerts</span>
-          <strong>{Number(aqi) > 100 ? "Attention" : "Stable"}</strong>
-          <small>{alertPreview}</small>
-          <Link to="/alerts" className="btn-ghost" style={{ marginTop: 10 }}>
-            View Details
-          </Link>
-        </div>
-        <div className="stat-card">
-          <span>Pollution trend</span>
-          <strong>
-            {trends?.summary?.trend_direction
-              ? trends.summary.trend_direction
-              : "--"}
-          </strong>
-          <small>
-            Average AQI {trends?.summary?.average_aqi ?? "--"} over the selected
-            history window.
-          </small>
-          <Link
-            to="/pollution-trends"
-            className="btn-ghost"
-            style={{ marginTop: 10 }}
-          >
-            View Details
-          </Link>
-        </div>
-        <div className="stat-card">
-          <span>AI assistant</span>
-          <strong>Ask AIGuard</strong>
-          <small>Questions about AQI, pollutants, and health effects.</small>
-          <Link to="/assistant" className="btn-ghost" style={{ marginTop: 10 }}>
-            View Details
-          </Link>
+      <h2 className="section-title">Live location map and AI assistant</h2>
+      <div className="hotspot-map-assistant">
+        <AreaMap onLocationContextChange={setLocationContext} />
+        <div className="map-assistant-panel">
+          <h2>Ask about this location</h2>
+          <p>
+            Ask about local weather, air quality, health guidance, or the
+            estimated drive. Live location context is included automatically.
+          </p>
+          <AIGuardChat compact locationContext={locationContext} />
         </div>
       </div>
 
-      <h2 className="section-title">Explore the platform</h2>
-      <div className="feature-grid">
-        {NAV_ITEMS.filter((item) => item.to !== "/dashboard").map((item) => {
-          const Icon = ICONS[item.icon];
-          return (
-            <Link key={item.to} to={item.to} className="feature-card">
-              <div className="feature-icon">
-                <Icon size={18} />
-              </div>
-              <h3>{item.label}</h3>
-              <p>{item.description}</p>
-              <span>View Details →</span>
-            </Link>
-          );
-        })}
-      </div>
     </div>
   );
 }

@@ -45,7 +45,8 @@ function Recommendations() {
   };
 
   useEffect(() => {
-    fetchRecommendations(activity);
+    const timer = window.setTimeout(() => fetchRecommendations(activity), 0);
+    return () => window.clearTimeout(timer);
   }, [activity]);
 
   return (

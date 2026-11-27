@@ -117,7 +117,7 @@ export default function LocationSearch() {
       );
 
       setSelectedCities(updated);
-    } catch (err) {
+    } catch {
       setError("Unable to refresh all selected cities.");
     } finally {
       setLoading(false);
@@ -126,10 +126,10 @@ export default function LocationSearch() {
 
   return (
     <section className="location-search">
-      <h2>Multi-Location Air Quality</h2>
+      <h2>Compare locations</h2>
 
       <p>
-        Search and compare live air quality across different cities.
+        Search and compare live air quality across up to 5 cities.
       </p>
 
       {/* CITY SEARCH */}

@@ -11,15 +11,25 @@ const SUGGESTED_QUESTIONS = [
   "What is the difference between PM2.5 and PM10?",
 ];
 
-function AIGuardChat() {
+function AIGuardChat({ locationContext, compact = false }) {
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [includeLocationContext, setIncludeLocationContext] = useState(false);
 
   const ask = async (text) => {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
+
+    if (trimmed.length > 1000) {
+      setError("Shorten your question to 1000 characters or fewer.");
+      return;
+    }
+    const context =
+      locationContext && (compact || includeLocationContext)
+        ? locationContext
+        : "";
 
     setQuestion("");
     setError("");
@@ -30,7 +40,7 @@ function AIGuardChat() {
 
     try {
       setLoading(true);
-      const response = await askAIGuard(trimmed);
+      const response = await askAIGuard(trimmed, context);
       setMessages((previous) => [
         ...previous,
         { role: "assistant", content: response.data.answer },
@@ -56,19 +66,37 @@ function AIGuardChat() {
       <div className="chat-shell">
         <aside className="chat-suggestions">
           <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 12 }}>
-            <Bot size={20} color="#14532D" />
+            <Bot size={20} />
             <strong>Suggested questions</strong>
           </div>
-          <p style={{ color: "#64748B", fontSize: 13, marginTop: 0 }}>
-            Conversation stays in this session. Each question is answered by
-            the existing assistant API.
+          <p className="chat-suggestions-description">
+            Ask in everyday language about air quality and health.
           </p>
+          {locationContext && !compact && (
+            <label className="chat-location-context">
+              <input
+                type="checkbox"
+                checked={includeLocationContext}
+                onChange={(event) =>
+                  setIncludeLocationContext(event.target.checked)
+                }
+              />
+              Include the selected area's AQI readings in my question
+            </label>
+          )}
           {SUGGESTED_QUESTIONS.map((item) => (
             <button key={item} type="button" onClick={() => ask(item)}>
               {item}
             </button>
           ))}
         </aside>
+
+        {locationContext && compact && (
+          <p className="chat-location-context">
+            Live weather, air quality, and route details are included with your
+            questions.
+          </p>
+        )}
 
         <div className="chat-thread">
           <div className="chat-messages">
@@ -114,6 +142,12 @@ function AIGuardChat() {
               {loading ? "Sending..." : "Send"}
             </button>
           </form>
+          {locationContext && (compact || includeLocationContext) && (
+            <p className="chat-location-privacy">
+              Your question and selected area's conditions go to the configured
+              AI service. Exact map coordinates are not included.
+            </p>
+          )}
         </div>
       </div>
     </section>

@@ -2,12 +2,12 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
-  Bell,
   ShieldCheck,
   Clock,
   Trash2,
   X,
 } from "lucide-react";
+import BrowserNotificationControl from "./ui/BrowserNotificationControl";
 
 const HISTORY_KEY = "aiguardPollutionAlertHistory";
 const LAST_ALERT_KEY = "aiguardLastPollutionAlert";
@@ -106,12 +106,6 @@ function getAQIAlert(aqi) {
 
 function PollutionAlerts({ aqi, category, pollutants = {} }) {
   const [profile, setProfile] = useState(getSavedProfile);
-
-  const [notificationsEnabled, setNotificationsEnabled] = useState(
-    typeof window !== "undefined" &&
-    "Notification" in window &&
-    Notification.permission === "granted"
-  );
 
   const [history, setHistory] = useState(getSavedHistory);
 
@@ -223,43 +217,11 @@ function PollutionAlerts({ aqi, category, pollutants = {} }) {
       details: activeAlerts.map((item) => item.title),
     };
 
-    setHistory((previous) => [entry, ...previous].slice(0, 10));
+    window.queueMicrotask(() =>
+      setHistory((previous) => [entry, ...previous].slice(0, 10))
+    );
 
-    if (
-      "Notification" in window &&
-      Notification.permission === "granted"
-    ) {
-      const notification = new Notification("AIGuard Pollution Alert", {
-        body: activeAlerts.map((item) => item.title).join(". "),
-        tag: "aiguard-pollution-alert",
-      });
-
-      notification.onclick = () => window.focus();
-    }
   }, [activeAlerts]);
-
-  const requestNotificationPermission = async () => {
-    if (!("Notification" in window)) {
-      window.alert("Your browser does not support notifications.");
-      return;
-    }
-
-    try {
-      const permission = await Notification.requestPermission();
-      setNotificationsEnabled(permission === "granted");
-
-      if (permission === "granted") {
-        new Notification("AIGuard AI", {
-          body: "Browser notifications are enabled successfully.",
-        });
-      } else {
-        window.alert("Notification permission was not granted. Check your browser site settings.");
-      }
-    } catch (error) {
-      console.error("Notification permission error:", error);
-      window.alert("Could not enable notifications.");
-    }
-  };
 
   // Delete one history entry.
   const deleteHistoryItem = (id) => {
@@ -347,14 +309,7 @@ function PollutionAlerts({ aqi, category, pollutants = {} }) {
       )}
 
       <div className="pollution-alert-footer">
-        <button
-          type="button"
-          onClick={requestNotificationPermission}
-          disabled={notificationsEnabled}
-        >
-          <Bell size={16} />
-          {notificationsEnabled ? "Notifications enabled" : "Enable browser notifications"}
-        </button>
+        <BrowserNotificationControl className="notification-action-button" />
       </div>
 
       <div className="pollution-alert-history">

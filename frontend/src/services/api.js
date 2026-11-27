@@ -35,6 +35,16 @@ export const getPollutionTrends = (startDate, endDate) =>
 
 export const getHealth = () => api.get("/health");
 
+export const getAuthSession = () => api.get("/auth/session");
+
+export const signup = (name, email, password) =>
+  api.post("/auth/signup", { name, email, password });
+
+export const login = (email, password) =>
+  api.post("/auth/login", { email, password });
+
+export const logout = () => api.post("/auth/logout");
+
 // =====================================
 // RECOMMENDATIONS & EXPOSURE APIs
 // =====================================
@@ -61,8 +71,11 @@ export const calculateExposure = (durationMinutes) =>
 // RAG CHATBOT API
 // =====================================
 
-export const askAIGuard = (question) =>
-  api.post("/ask", { question });
+export const askAIGuard = (question, locationContext = "") =>
+  api.post("/ask", {
+    question,
+    location_context: locationContext,
+  });
 
 // =====================================
 // MULTI-LOCATION AQI APIs
@@ -80,6 +93,21 @@ export const getCurrentAQIForLocation = (location) =>
       latitude: location.latitude,
       longitude: location.longitude,
       timezone: location.timezone,
+    },
+  });
+
+export const getLocationConditions = (latitude, longitude) =>
+  api.get("/location-conditions", {
+    params: { latitude, longitude },
+  });
+
+export const getDrivingRoute = (origin, destination) =>
+  api.get("/route", {
+    params: {
+      origin_latitude: origin.latitude,
+      origin_longitude: origin.longitude,
+      destination_latitude: destination.latitude,
+      destination_longitude: destination.longitude,
     },
   });
 

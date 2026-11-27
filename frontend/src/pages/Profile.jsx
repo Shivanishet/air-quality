@@ -1,29 +1,8 @@
-import { useState } from "react";
-import { Bell } from "lucide-react";
 import PageHeader from "../components/ui/PageHeader";
 import HealthProfile from "../components/HealthProfile";
+import BrowserNotificationControl from "../components/ui/BrowserNotificationControl";
 
 function Profile() {
-  const [notificationsEnabled, setNotificationsEnabled] = useState(
-    typeof window !== "undefined" &&
-      "Notification" in window &&
-      Notification.permission === "granted"
-  );
-
-  const requestNotificationPermission = async () => {
-    if (!("Notification" in window)) {
-      window.alert("Your browser does not support notifications.");
-      return;
-    }
-
-    try {
-      const permission = await Notification.requestPermission();
-      setNotificationsEnabled(permission === "granted");
-    } catch (error) {
-      console.error("Notification permission error:", error);
-    }
-  };
-
   return (
     <div>
       <PageHeader
@@ -36,20 +15,14 @@ function Profile() {
       <section className="surface-card" style={{ marginTop: 18 }}>
         <h3 style={{ marginTop: 0 }}>Notification preferences</h3>
         <p>
-          Browser notifications are requested by the alerts system. You can
-          enable them here as well.
+          Automatic alerts are checked when you sign in, every 15 minutes, and
+          when you return to the tab. You’ll get an alert at the first check if
+          AQI is above 100 or a tracked pollutant exceeds its limit. The same
+          alert is not repeated on every check; a changed condition may trigger
+          another. Keep AIGuard open and allow browser notifications; checks
+          stop when the browser is closed. The test button sends a sample only.
         </p>
-        <button
-          type="button"
-          className="refresh-button"
-          onClick={requestNotificationPermission}
-          disabled={notificationsEnabled}
-        >
-          <Bell size={16} />
-          {notificationsEnabled
-            ? "Notifications enabled"
-            : "Enable browser notifications"}
-        </button>
+        <BrowserNotificationControl className="refresh-button" />
       </section>
     </div>
   );

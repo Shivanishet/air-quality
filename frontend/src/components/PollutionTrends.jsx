@@ -1,31 +1,20 @@
 
 import { useEffect, useState } from "react";
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  Legend,
-  LabelList,
-} from "recharts";
 
 import { getPollutionTrends } from "../services/api";
+import LineSeriesChart from "./ui/LineSeriesChart";
+import ValueBarChart from "./ui/ValueBarChart";
 
 function PollutionTrends() {
   const [trends, setTrends] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [startDate, setStartDate] = useState("2026-10-01");
-  const [endDate, setEndDate] = useState("2026-11-02");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
   const loadTrends = async () => {
-    if (!startDate || !endDate) {
+    if ((startDate && !endDate) || (!startDate && endDate)) {
       setError("Please select both dates.");
       return;
     }
@@ -56,16 +45,19 @@ function PollutionTrends() {
     }
   };
 
+  /* eslint-disable react-hooks/exhaustive-deps */
   useEffect(() => {
-    loadTrends();
+    const timer = window.setTimeout(loadTrends, 0);
+    return () => window.clearTimeout(timer);
   }, []);
+  /* eslint-enable react-hooks/exhaustive-deps */
 
   const pollutantLabels = {
-    pm2_5: "PM2.5",
-    pm10: "PM10",
-    carbon_monoxide: "CO",
-    nitrogen_dioxide: "NO₂",
-    sulphur_dioxide: "SO₂",
+    pm2_5: "Fine particulate matter (PM2.5)",
+    pm10: "Coarse particulate matter (PM10)",
+    carbon_monoxide: "Carbon monoxide",
+    nitrogen_dioxide: "Nitrogen dioxide",
+    sulphur_dioxide: "Sulphur dioxide",
     ozone: "Ozone",
   };
 
@@ -187,47 +179,22 @@ function PollutionTrends() {
 
           <div className="chart-card pollution-trend-chart">
             <h3>Daily AQI Trend</h3>
-
-            <ResponsiveContainer width="100%" height={320}>
-              <LineChart data={trends.daily_trends}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis
-                  dataKey="date"
-                  tick={{ fontSize: 11 }}
-                  minTickGap={25}
-                />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-
-                <Line
-                  type="monotone"
-                  dataKey="average_aqi"
-                  name="Average AQI"
-                  stroke="#16A34A"
-                  strokeWidth={2}
-                  dot={false}
-                />
-
-                <Line
-                  type="monotone"
-                  dataKey="maximum_aqi"
-                  name="Maximum AQI"
-                  stroke="#dc2626"
-                  strokeWidth={1.5}
-                  dot={false}
-                />
-
-                <Line
-                  type="monotone"
-                  dataKey="minimum_aqi"
-                  name="Minimum AQI"
-                  stroke="#16a34a"
-                  strokeWidth={1.5}
-                  dot={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
+            <LineSeriesChart
+              data={trends.daily_trends}
+              xKey="date"
+              formatX={(date) =>
+                new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
+                  day: "2-digit",
+                  month: "short",
+                })
+              }
+              ariaLabel="Daily average, maximum, and minimum AQI trend"
+              series={[
+                { dataKey: "average_aqi", name: "Average AQI", color: "#16A34A" },
+                { dataKey: "maximum_aqi", name: "Maximum AQI", color: "#dc2626" },
+                { dataKey: "minimum_aqi", name: "Minimum AQI", color: "#0F766E" },
+              ]}
+            />
           </div>
 
           {/* AVERAGE POLLUTANT CONCENTRATIONS */}
@@ -240,73 +207,14 @@ function PollutionTrends() {
             </p>
 
             {pollutantData.length > 0 ? (
-              <ResponsiveContainer
-                width="100%"
-                height={340}
-              >
-                <BarChart
-                  data={pollutantData}
-                  layout="vertical"
-                  margin={{
-                    top: 10,
-                    right: 45,
-                    left: 15,
-                    bottom: 10,
-                  }}
-                  barCategoryGap="25%"
-                >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    horizontal={false}
-                  />
-
-                  <XAxis
-                    type="number"
-                    tick={{ fontSize: 11 }}
-                    label={{
-                      value: "Average concentration (µg/m³)",
-                      position: "insideBottom",
-                      offset: -5,
-                      fontSize: 12,
-                    }}
-                  />
-
-                  <YAxis
-                    type="category"
-                    dataKey="pollutant"
-                    width={75}
-                    tick={{ fontSize: 13 }}
-                  />
-
-                  <Tooltip
-                    formatter={(value) => [
-                      `${Number(value).toFixed(2)} µg/m³`,
-                      "Average concentration",
-                    ]}
-                  />
-
-                  <Bar
-                    dataKey="concentration"
-                    name="Average concentration"
-                    fill="#0d9488"
-                    radius={[0, 6, 6, 0]}
-                    barSize={25}
-                  >
-                    <LabelList
-                      dataKey="concentration"
-                      position="right"
-                      formatter={(value) =>
-                        Number(value).toFixed(2)
-                      }
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 600,
-                        fill: "currentColor",
-                      }}
-                    />
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
+              <ValueBarChart
+                data={pollutantData.map(({ pollutant, concentration }) => ({
+                  label: pollutant,
+                  value: concentration,
+                }))}
+                ariaLabel="Average pollutant concentrations"
+                unit="µg/m³"
+              />
             ) : (
               <p>No pollutant concentration data available.</p>
             )}

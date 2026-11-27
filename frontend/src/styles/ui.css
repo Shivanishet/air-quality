@@ -320,6 +320,16 @@
   font-size: 13px;
 }
 
+.chat-suggestions svg {
+  color: var(--primary);
+}
+
+.chat-suggestions-description {
+  margin-top: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
 .chat-thread {
   background: var(--card);
   border: 1px solid var(--border);

@@ -1,33 +1,27 @@
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+import LineSeriesChart from "./ui/LineSeriesChart";
 
 function AQIChart({ data = [], compact = false }) {
+  const formatTime = (value) => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+    return date.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+    });
+  };
+
   return (
     <div className="chart-card">
       {!compact && <h3>Historical AQI</h3>}
 
-      <ResponsiveContainer width="100%" height={compact ? 220 : 300}>
-        <LineChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-          <XAxis dataKey="timestamp" />
-          <YAxis />
-          <Tooltip />
-          <Line
-            type="monotone"
-            dataKey="us_aqi"
-            stroke="#16A34A"
-            strokeWidth={2}
-            dot={false}
-          />
-        </LineChart>
-      </ResponsiveContainer>
+      <LineSeriesChart
+        data={data}
+        xKey="timestamp"
+        formatX={formatTime}
+        formatY={(value) => Math.round(value)}
+        ariaLabel="Historical AQI chart"
+        series={[{ dataKey: "us_aqi", name: "US AQI", color: "#16A34A" }]}
+      />
     </div>
   );
 }

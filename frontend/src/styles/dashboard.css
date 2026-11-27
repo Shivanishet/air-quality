@@ -1302,10 +1302,344 @@ html {
 }
 
 .pollution-alert-footer button:disabled {
-  background: #15803d;
-  color: #ffffff;
-  opacity: 0.85;
-  cursor: default;
+  cursor: not-allowed;
+}
+
+.browser-notification-control {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.browser-notification-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.browser-notification-status {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.notification-enabled-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 11px;
+  border: 1px solid #86efac;
+  border-radius: 9px;
+  color: #14532d;
+  background: #dcfce7;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+:root[data-theme="dark"] .notification-enabled-status {
+  border-color: #4ade80;
+  color: #e5eee8;
+  background: #315940;
+}
+
+.hotspot-map-assistant {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(360px, 0.85fr);
+  gap: 16px;
+  align-items: start;
+  margin: 18px 0;
+}
+
+.area-map-panel,
+.map-assistant-panel {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+
+.area-map-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.area-map-heading h2,
+.map-assistant-panel h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 18px;
+}
+
+.area-map-heading p,
+.map-assistant-panel > p {
+  margin: 5px 0 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.area-map {
+  height: 390px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #dce8df;
+}
+
+.area-map-search {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.area-map-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--text);
+  background: var(--card);
+}
+
+.area-map-point-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.area-map-point-controls span {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.area-map-point-controls button {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--card);
+  cursor: pointer;
+}
+
+.area-map-point-controls button[aria-pressed="true"] {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--bg);
+  font-weight: 600;
+}
+
+.area-map-search button,
+.area-map-search-results button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--text);
+  background: var(--card);
+  cursor: pointer;
+}
+
+.area-map-search button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.area-map-search-results {
+  display: grid;
+  gap: 6px;
+  max-height: 180px;
+  overflow: auto;
+  margin-bottom: 12px;
+}
+
+.area-map-search-results button {
+  justify-content: space-between;
+  text-align: left;
+}
+
+.area-map-search-results button span {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.area-map-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.route-destination-marker {
+  filter: hue-rotate(145deg) saturate(1.35);
+}
+
+.area-map-privacy,
+.area-reading-note,
+.chat-location-privacy {
+  margin: 10px 0 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.area-map-error {
+  padding: 10px 12px;
+  border: 1px solid #fecaca;
+  border-radius: 9px;
+  color: #b91c1c;
+  background: #fef2f2;
+  font-size: 13px;
+}
+
+.area-map-reading {
+  margin-top: 14px;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.area-condition-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.area-condition-grid > div,
+.area-route-summary {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--text);
+  background: var(--card);
+}
+
+.area-condition-grid span,
+.area-condition-grid small,
+.area-route-summary span {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.area-route-summary {
+  margin-top: 12px;
+}
+
+.area-reading-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  color: var(--text);
+}
+
+.area-reading-title span {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.area-reading-value {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin-top: 10px;
+}
+
+.area-reading-value strong {
+  color: var(--primary);
+  font-size: 30px;
+}
+
+.area-reading-value span,
+.area-map-reading > p {
+  color: var(--text-muted);
+}
+
+.area-map-reading > p {
+  margin: 5px 0 0;
+  font-size: 13px;
+}
+
+.map-assistant-panel > p {
+  margin-bottom: 12px;
+}
+
+.map-assistant-panel .chat-shell {
+  display: block;
+  min-height: 0;
+}
+
+.map-assistant-panel .chat-suggestions {
+  display: none;
+}
+
+.map-assistant-panel .chat-thread {
+  min-height: 440px;
+}
+
+.map-assistant-panel .chat-messages {
+  min-height: 300px;
+  max-height: 360px;
+}
+
+.chat-location-context {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.chat-location-context input {
+  margin: 2px 0 0;
+  accent-color: var(--primary);
+}
+
+:root[data-theme="dark"] .area-map-reading {
+  background: #1d2c23;
+}
+
+@media (max-width: 1050px) {
+  .hotspot-map-assistant {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .area-map-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .area-map-heading .refresh-button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .area-map {
+    height: 320px;
+  }
+
+  .area-map-panel,
+  .map-assistant-panel {
+    padding: 14px;
+  }
 }
 
 /* Alert history */
@@ -2300,6 +2634,960 @@ html {
 
   .pollutant-trend-chart .recharts-wrapper {
     font-size: 11px;
+  }
+}
+
+/* =====================================
+   CONSISTENT APPLICATION POLISH
+===================================== */
+
+.app-shell,
+.app-main,
+.page-content,
+.sidebar-nav {
+  min-height: 0;
+}
+
+.topbar {
+  backdrop-filter: blur(14px);
+  background: rgba(255, 255, 255, 0.96);
+}
+
+.sidebar-link,
+.refresh-button,
+.btn-primary,
+.btn-secondary,
+.btn-ghost,
+.feature-card,
+.chat-suggestions button,
+.pollution-alert-footer button,
+.location-search-form button,
+.comparison-heading button,
+.health-profile-form button,
+.recommendation-selector select,
+.trend-date-filter input,
+.planner-controls select,
+.exposure-section input,
+.simulator-control input {
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+
+.refresh-button,
+.btn-primary,
+.location-search-form button,
+.comparison-heading button,
+.health-profile-form button,
+.trend-date-filter button,
+.exposure-section button,
+.simulator-reset,
+.pollution-alert-footer button {
+  background: var(--primary);
+  box-shadow: 0 7px 18px rgba(22, 163, 74, 0.14);
+}
+
+.refresh-button:hover:not(:disabled),
+.btn-primary:hover:not(:disabled),
+.location-search-form button:hover:not(:disabled),
+.comparison-heading button:hover:not(:disabled),
+.health-profile-form button:hover:not(:disabled),
+.trend-date-filter button:hover:not(:disabled),
+.exposure-section button:hover:not(:disabled),
+.simulator-reset:hover,
+.pollution-alert-footer button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: var(--primary-hover);
+}
+
+.page-header {
+  min-height: 58px;
+  align-items: center;
+  padding-bottom: 2px;
+}
+
+.page-header h1 {
+  text-wrap: balance;
+}
+
+.page-header p {
+  line-height: 1.65;
+}
+
+.surface-card,
+.chart-card,
+.stat-card,
+.preview-card,
+.feature-card,
+.recommendations-section,
+.planner-section,
+.simulator-section,
+.exposure-section,
+.health-profile,
+.location-search,
+.pollution-alert {
+  box-shadow: 0 8px 28px rgba(20, 83, 45, 0.055);
+}
+
+.stat-card {
+  min-height: 118px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.stat-card strong {
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.stat-card small {
+  line-height: 1.55;
+}
+
+.stat-grid {
+  align-items: stretch;
+}
+
+.chart-card {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.recharts-wrapper,
+.recharts-surface {
+  max-width: 100%;
+}
+
+.recharts-tooltip-wrapper {
+  z-index: 10;
+}
+
+.recommendations-section,
+.planner-section,
+.simulator-section,
+.exposure-section,
+.health-profile,
+.location-search {
+  margin-top: 0;
+  margin-bottom: 18px;
+}
+
+.recommendation-selector select,
+.planner-controls select,
+.health-form-group select,
+.health-form-group input,
+.exposure-section input,
+.simulator-control input,
+.trend-date-filter input,
+.location-search-form input {
+  background: #fff;
+  color: var(--text);
+}
+
+.recommendation-selector select:focus,
+.planner-controls select:focus,
+.health-form-group select:focus,
+.health-form-group input:focus,
+.exposure-section input:focus,
+.simulator-control input:focus,
+.trend-date-filter input:focus,
+.location-search-form input:focus,
+.chat-composer textarea:focus,
+.ai-guard-chat textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.12);
+  outline: none;
+}
+
+.recommendation-alert,
+.activity-suggestion,
+.recommendation-list,
+.planner-card,
+.simulator-card,
+.exposure-card,
+.compare-item,
+.hotspot-highlight,
+.trend-summary-card,
+.trend-highlight-card,
+.comparison-card,
+.health-risk-result {
+  background: #f8faf9;
+  border-color: #e5ece8;
+}
+
+.recommendation-alert {
+  border-left: 4px solid var(--teal);
+}
+
+.activity-suggestion {
+  border-left: 4px solid var(--primary);
+}
+
+.planner-card,
+.simulator-card,
+.exposure-card {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.pollution-trends-section {
+  margin-top: 0;
+}
+
+.trend-date-filter,
+.date-filter {
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+.chat-shell {
+  min-height: 580px;
+}
+
+.chat-suggestions {
+  background:
+    linear-gradient(180deg, rgba(220, 252, 231, 0.48), rgba(255, 255, 255, 0)),
+    var(--card);
+}
+
+.chat-suggestions button:hover {
+  border-color: #86efac;
+  background: var(--primary-light);
+  transform: translateX(2px);
+}
+
+.chat-thread {
+  overflow: hidden;
+  box-shadow: 0 8px 28px rgba(20, 83, 45, 0.055);
+}
+
+.chat-messages {
+  background:
+    radial-gradient(circle at 100% 0, rgba(220, 252, 231, 0.32), transparent 32%),
+    #fbfcfb;
+}
+
+.bubble {
+  line-height: 1.55;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.bubble.assistant {
+  border: 1px solid #bbf7d0;
+}
+
+.chat-composer {
+  flex-direction: row;
+  align-items: flex-end;
+  background: #fff;
+}
+
+.chat-composer button,
+.chat-composer .refresh-button {
+  flex: 0 0 auto;
+  min-height: 46px;
+  margin: 0;
+}
+
+.ai-guard-chat form {
+  flex-direction: row;
+  align-items: flex-end;
+}
+
+.ai-guard-chat textarea {
+  min-height: 46px;
+}
+
+.markdown-answer p:first-child {
+  margin-top: 0;
+}
+
+.markdown-answer p:last-child {
+  margin-bottom: 0;
+}
+
+.location-search {
+  box-shadow: 0 8px 28px rgba(20, 83, 45, 0.055);
+}
+
+.location-search > h2 {
+  display: block;
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 20px;
+}
+
+.city-result,
+.comparison-card,
+.hotspot-row,
+.pollution-history-item {
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.city-result:hover,
+.comparison-card:hover,
+.hotspot-row:hover {
+  border-color: #86efac;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(20, 83, 45, 0.06);
+}
+
+.hourly-table {
+  display: table;
+  overflow: hidden;
+}
+
+.hourly-table th {
+  background: #f8faf9;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  position: sticky;
+  top: 0;
+}
+
+.hourly-table td {
+  white-space: nowrap;
+}
+
+@media (max-width: 960px) {
+  .preview-grid,
+  .health-guidance,
+  .chat-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .chat-shell {
+    min-height: 0;
+  }
+
+  .chat-suggestions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .chat-suggestions > div,
+  .chat-suggestions > p {
+    grid-column: 1 / -1;
+  }
+
+  .chat-suggestions button {
+    margin: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    height: 64px;
+  }
+
+  .topbar-right {
+    display: none;
+  }
+
+  .breadcrumb {
+    font-size: 12px;
+  }
+
+  .page-header {
+    align-items: flex-start;
+  }
+
+  .page-header h1 {
+    font-size: 21px;
+  }
+
+  .page-header p {
+    font-size: 13px;
+  }
+
+  .dash-hero {
+    min-height: 0;
+  }
+
+  .dash-hero-inner {
+    padding: 20px;
+  }
+
+  .dash-ring {
+    width: 96px;
+    height: 96px;
+  }
+
+  .stat-card {
+    min-height: 104px;
+  }
+
+  .feature-card {
+    min-height: 136px;
+  }
+
+  .chat-suggestions {
+    grid-template-columns: 1fr;
+  }
+
+  .chat-thread {
+    min-height: 480px;
+  }
+
+  .chat-composer,
+  .ai-guard-chat form {
+    flex-direction: column;
+  }
+
+  .chat-composer textarea,
+  .chat-composer button,
+  .chat-composer .refresh-button,
+  .ai-guard-chat textarea,
+  .ai-guard-chat button {
+    width: 100%;
+  }
+
+  .bubble {
+    max-width: 92%;
+  }
+
+  .hourly-table {
+    display: block;
+    overflow-x: auto;
+  }
+
+  .hourly-table th,
+  .hourly-table td {
+    min-width: 96px;
+  }
+
+  .surface-card,
+  .chart-card,
+  .preview-card,
+  .recommendations-section,
+  .planner-section,
+  .simulator-section,
+  .exposure-section,
+  .health-profile,
+  .location-search,
+  .pollution-alert {
+    border-radius: 12px;
+  }
+}
+
+.pollutant-card-compact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 82px;
+  padding: 14px 16px;
+}
+
+.pollutant-card-compact .pollutant-card-icon {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.pollutant-card-reading {
+  min-width: 0;
+}
+
+.pollutant-card-reading p {
+  margin: 0 0 5px;
+  line-height: 1.35;
+}
+
+.pollutant-card-reading h3 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.pollutant-card-reading small {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #18251e;
+  --card: #26382e;
+  --text: #f0f6f1;
+  --text-muted: #c0cec4;
+  --border: #485e50;
+  --primary-light: #315940;
+  --teal-soft: #28564e;
+  --card-bg: var(--card);
+  --border-color: var(--border);
+  --text-primary: var(--text);
+  --text-secondary: var(--text-muted);
+  --input-bg: #1d2c23;
+  --answer-bg: #315940;
+  --shadow: 0 8px 24px rgba(5, 15, 9, 0.2);
+  --shadow-sm: 0 1px 2px rgba(5, 15, 9, 0.16);
+}
+
+:root[data-theme="dark"] .topbar,
+:root[data-theme="dark"] .icon-button,
+:root[data-theme="dark"] .profile-link,
+:root[data-theme="dark"] .preview-card,
+:root[data-theme="dark"] .chart-card,
+:root[data-theme="dark"] .surface-card,
+:root[data-theme="dark"] .stat-card,
+:root[data-theme="dark"] .feature-card,
+:root[data-theme="dark"] .pollutant-card,
+:root[data-theme="dark"] .date-filter,
+:root[data-theme="dark"] .trend-date-filter,
+:root[data-theme="dark"] .location-search,
+:root[data-theme="dark"] .health-profile,
+:root[data-theme="dark"] .health-guidance > div,
+:root[data-theme="dark"] .recommendations-section,
+:root[data-theme="dark"] .recommendation-list,
+:root[data-theme="dark"] .activity-suggestion,
+:root[data-theme="dark"] .planner-section,
+:root[data-theme="dark"] .planner-card,
+:root[data-theme="dark"] .simulator-section,
+:root[data-theme="dark"] .simulator-card,
+:root[data-theme="dark"] .exposure-section,
+:root[data-theme="dark"] .exposure-card,
+:root[data-theme="dark"] .comparison-card,
+:root[data-theme="dark"] .compare-item,
+:root[data-theme="dark"] .chat-thread,
+:root[data-theme="dark"] .chat-suggestions,
+:root[data-theme="dark"] .pollution-alert,
+:root[data-theme="dark"] .loading-state,
+:root[data-theme="dark"] .empty-state {
+  color: var(--text);
+  background-color: var(--card);
+  border-color: var(--border);
+}
+
+:root[data-theme="dark"] .hourly-table th,
+:root[data-theme="dark"] .chat-messages {
+  color: var(--text);
+  background: #1d2c23;
+}
+
+:root[data-theme="dark"] .ai-guard-chat {
+  color: var(--text);
+  background: var(--card);
+  border-color: var(--border);
+}
+
+:root[data-theme="dark"] .chat-composer {
+  background: var(--card);
+  border-color: var(--border);
+}
+
+:root[data-theme="dark"] .chat-suggestions button {
+  color: var(--text);
+  background: var(--bg);
+  border-color: var(--border);
+}
+
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  color: var(--text);
+  background-color: #1d2c23;
+  border-color: var(--border);
+}
+
+:root[data-theme="dark"] .page-header h1,
+:root[data-theme="dark"] .page-header h2,
+:root[data-theme="dark"] .page-header h3,
+:root[data-theme="dark"] .preview-card h3,
+:root[data-theme="dark"] .section-title,
+:root[data-theme="dark"] .pollutant-card-reading h3 {
+  color: var(--text);
+}
+
+:root[data-theme="dark"] .recharts-cartesian-axis-tick-value,
+:root[data-theme="dark"] .recharts-legend-item-text {
+  fill: var(--text-muted);
+  color: var(--text-muted);
+}
+
+:root[data-theme="dark"] .theme-toggle:hover {
+  color: #fbbf24;
+}
+
+.line-series-chart {
+  width: 100%;
+}
+
+.line-series-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.line-series-grid {
+  stroke: var(--border);
+  stroke-dasharray: 4 5;
+}
+
+.line-series-axis {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+}
+
+.line-series-axis-label {
+  fill: var(--text-muted);
+  font-size: 12px;
+}
+
+.line-series-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 14px;
+  padding: 8px 4px 2px;
+}
+
+.line-series-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.line-series-legend i {
+  width: 15px;
+  height: 0;
+  border-top-width: 2px;
+}
+
+.value-bar-chart {
+  display: grid;
+  gap: 16px;
+  padding: 8px 0;
+}
+
+.value-bar-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(0, 3fr) minmax(110px, auto);
+  align-items: center;
+  gap: 12px;
+}
+
+.value-bar-label {
+  color: var(--text);
+  font-size: 14px;
+}
+
+.value-bar-track {
+  height: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.value-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #0f766e;
+}
+
+.value-bar-value {
+  color: var(--text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+@media (max-width: 600px) {
+  .value-bar-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px 10px;
+  }
+
+  .value-bar-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+:root[data-theme="dark"] .line-series-grid {
+  stroke: #496052;
+}
+
+.topbar-user-name {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.logout-button {
+  flex: 0 0 auto;
+}
+
+.auth-inline-error {
+  margin: 12px 24px 0;
+}
+
+.dash-ring {
+  transform-style: preserve-3d;
+  animation: dashboard-ring-float 7s ease-in-out infinite;
+}
+
+/* Dark-theme contrast for legacy components with fixed light colors. */
+:root[data-theme="dark"] .dashboard,
+:root[data-theme="dark"] .navbar {
+  color: var(--text);
+  background: var(--bg);
+}
+
+:root[data-theme="dark"] .navbar {
+  background: var(--card);
+  border-color: var(--border);
+}
+
+:root[data-theme="dark"] .location,
+:root[data-theme="dark"] .nav-button,
+:root[data-theme="dark"] .date-filter label,
+:root[data-theme="dark"] .trend-date-filter label,
+:root[data-theme="dark"] .planner-controls label,
+:root[data-theme="dark"] .simulator-control label {
+  color: var(--text-muted);
+}
+
+:root[data-theme="dark"] .logo h2,
+:root[data-theme="dark"] .menu-toggle,
+:root[data-theme="dark"] .page-heading h1,
+:root[data-theme="dark"] .section-title,
+:root[data-theme="dark"] .chart-card h3,
+:root[data-theme="dark"] .pollutant-card h3,
+:root[data-theme="dark"] .recommendation-selector label,
+:root[data-theme="dark"] .recommendation-alert h3,
+:root[data-theme="dark"] .activity-suggestion h3,
+:root[data-theme="dark"] .recommendation-list h3,
+:root[data-theme="dark"] .health-profile-header h2,
+:root[data-theme="dark"] .health-form-group label,
+:root[data-theme="dark"] .health-risk-result h3,
+:root[data-theme="dark"] .health-risk-result h4,
+:root[data-theme="dark"] .pollution-alert-header h3,
+:root[data-theme="dark"] .pollution-alert-content h4,
+:root[data-theme="dark"] .pollution-alert-aqi strong,
+:root[data-theme="dark"] .pollution-alert-advice strong,
+:root[data-theme="dark"] .pollution-personalization h4,
+:root[data-theme="dark"] .pollution-history-heading h4,
+:root[data-theme="dark"] .pollution-history-item > strong,
+:root[data-theme="dark"] .pollution-hotspots h3,
+:root[data-theme="dark"] .pollution-hotspots h4,
+:root[data-theme="dark"] .hotspot-metric-value,
+:root[data-theme="dark"] .hotspot-city strong,
+:root[data-theme="dark"] .hotspot-aqi strong,
+:root[data-theme="dark"] .city-result,
+:root[data-theme="dark"] .trend-summary-card h3,
+:root[data-theme="dark"] .trend-highlight-card h3 {
+  color: var(--text);
+}
+
+:root[data-theme="dark"] .page-heading p,
+:root[data-theme="dark"] .record-count,
+:root[data-theme="dark"] .pollutant-card p,
+:root[data-theme="dark"] .pollutant-card small,
+:root[data-theme="dark"] .recommendation-alert p,
+:root[data-theme="dark"] .activity-suggestion p,
+:root[data-theme="dark"] .recommendation-list li,
+:root[data-theme="dark"] .recommendation-note,
+:root[data-theme="dark"] .planner-note,
+:root[data-theme="dark"] .simulator-note,
+:root[data-theme="dark"] .exposure-note,
+:root[data-theme="dark"] .forecast-note,
+:root[data-theme="dark"] .forecast-description,
+:root[data-theme="dark"] .city-result small,
+:root[data-theme="dark"] .location-pollutants span,
+:root[data-theme="dark"] .comparison-count,
+:root[data-theme="dark"] .health-profile-header p,
+:root[data-theme="dark"] .health-risk-result ul,
+:root[data-theme="dark"] .health-risk-result small,
+:root[data-theme="dark"] .pollution-alert-header p,
+:root[data-theme="dark"] .pollution-alert-content p,
+:root[data-theme="dark"] .pollution-alert-advice p,
+:root[data-theme="dark"] .pollution-personalization p,
+:root[data-theme="dark"] .pollution-alert-history > p,
+:root[data-theme="dark"] .pollution-history-item li,
+:root[data-theme="dark"] .pollution-history-item > small,
+:root[data-theme="dark"] .pollution-alert-note,
+:root[data-theme="dark"] .hotspot-description,
+:root[data-theme="dark"] .hotspot-metric-label,
+:root[data-theme="dark"] .hotspot-metric-detail,
+:root[data-theme="dark"] .hotspot-city small,
+:root[data-theme="dark"] .trend-summary-card span,
+:root[data-theme="dark"] .trend-highlight-card span,
+:root[data-theme="dark"] .trend-highlight-card p,
+:root[data-theme="dark"] .trend-data-note {
+  color: var(--text-muted);
+}
+
+:root[data-theme="dark"] .pollution-alert-aqi {
+  color: var(--text-muted) !important;
+}
+
+:root[data-theme="dark"] .pollution-alert-advice,
+:root[data-theme="dark"] .pollution-personalization,
+:root[data-theme="dark"] .pollution-alert-history > p,
+:root[data-theme="dark"] .pollution-history-item,
+:root[data-theme="dark"] .recommendation-alert,
+:root[data-theme="dark"] .activity-suggestion,
+:root[data-theme="dark"] .recommendation-list,
+:root[data-theme="dark"] .planner-card,
+:root[data-theme="dark"] .simulator-card,
+:root[data-theme="dark"] .exposure-card,
+:root[data-theme="dark"] .city-result,
+:root[data-theme="dark"] .location-aqi-card,
+:root[data-theme="dark"] .location-pollutants div,
+:root[data-theme="dark"] .comparison-card,
+:root[data-theme="dark"] .health-risk-result,
+:root[data-theme="dark"] .hotspot-highlight,
+:root[data-theme="dark"] .hotspot-row,
+:root[data-theme="dark"] .trend-summary-card,
+:root[data-theme="dark"] .trend-highlight-card,
+:root[data-theme="dark"] .trend-direction-card {
+  color: var(--text);
+  background: #1d2c23;
+  border-color: var(--border);
+}
+
+:root[data-theme="dark"] .btn-ghost,
+:root[data-theme="dark"] .chat-suggestions button {
+  color: var(--text);
+  background: var(--card);
+  border-color: var(--border);
+}
+
+:root[data-theme="dark"] .btn-secondary {
+  color: #e5f5e9;
+  background: #315940;
+  border-color: #486d55;
+}
+
+:root[data-theme="dark"] .feature-icon {
+  color: #bbf7d0;
+  background: #315940;
+}
+
+:root[data-theme="dark"] .pollution-alert-icon {
+  color: var(--text-muted);
+  background: #314439;
+}
+
+:root[data-theme="dark"] .pollution-active-alert {
+  background: #3b2a1a;
+  border-color: #74532b;
+}
+
+:root[data-theme="dark"] .pollution-active-alert strong,
+:root[data-theme="dark"] .pollution-active-alert p,
+:root[data-theme="dark"] .pollution-active-alert small {
+  color: #fcd9a8;
+}
+
+:root[data-theme="dark"] .pollution-active-alerts > h4 {
+  color: #fdba74;
+}
+
+:root[data-theme="dark"] .pollution-delete-history-item {
+  color: #fca5a5;
+}
+
+:root[data-theme="dark"] .pollution-clear-history,
+:root[data-theme="dark"] .remove-city {
+  color: #fecaca;
+  background: #451a1a;
+  border-color: #7f1d1d;
+}
+
+:root[data-theme="dark"] .pollution-clear-history:hover {
+  background: #5b2020;
+}
+
+:root[data-theme="dark"] .hotspot-rank {
+  color: #c7d2fe;
+  background: #312e81;
+}
+
+:root[data-theme="dark"] .hotspot-warning {
+  background: #422006;
+  border-color: #854d0e;
+}
+
+:root[data-theme="dark"] .hotspot-warning strong,
+:root[data-theme="dark"] .hotspot-warning p {
+  color: #fed7aa;
+}
+
+:root[data-theme="dark"] .hotspot-good {
+  color: #bbf7d0;
+  background: #14532d;
+}
+
+:root[data-theme="dark"] .hotspot-moderate {
+  color: #fde68a;
+  background: #713f12;
+}
+
+:root[data-theme="dark"] .hotspot-sensitive {
+  color: #fed7aa;
+  background: #7c2d12;
+}
+
+:root[data-theme="dark"] .hotspot-unhealthy {
+  color: #fecaca;
+  background: #7f1d1d;
+}
+
+:root[data-theme="dark"] .hotspot-very-unhealthy {
+  color: #e9d5ff;
+  background: #581c87;
+}
+
+:root[data-theme="dark"] .hotspot-hazardous {
+  color: #fecaca;
+  background: #450a0a;
+}
+
+:root[data-theme="dark"] .error-banner,
+:root[data-theme="dark"] .error-message,
+:root[data-theme="dark"] .auth-error,
+:root[data-theme="dark"] .auth-inline-error,
+:root[data-theme="dark"] .area-map-error,
+:root[data-theme="dark"] .recommendation-error,
+:root[data-theme="dark"] .health-error {
+  color: #fecaca;
+  background: #451a1a;
+  border-color: #7f1d1d;
+}
+
+:root[data-theme="dark"] .recommendation-loading {
+  color: #bfdbfe;
+  background: #1e3a5f;
+}
+
+:root[data-theme="dark"] .health-risk-score {
+  background: #123047;
+}
+
+:root[data-theme="dark"] .health-risk-score strong {
+  color: #7dd3fc;
+}
+
+@keyframes dashboard-ring-float {
+  0%, 100% { transform: translateY(0) rotateY(-6deg); }
+  50% { transform: translateY(-6px) rotateY(6deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-ring {
+    animation: none;
   }
 }
 

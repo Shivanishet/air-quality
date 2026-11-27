@@ -24,7 +24,8 @@ export function useCurrentAQI() {
   }, []);
 
   useEffect(() => {
-    load();
+    const timer = window.setTimeout(load, 0);
+    return () => window.clearTimeout(timer);
   }, [load]);
 
   return { current, loading, error, reload: load, setError };

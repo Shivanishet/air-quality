@@ -9,6 +9,12 @@ __pycache__/
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets/
 
 # Node / React
 node_modules/

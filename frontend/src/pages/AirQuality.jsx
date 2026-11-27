@@ -1,18 +1,10 @@
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { RefreshCw } from "lucide-react";
 import PageHeader from "../components/ui/PageHeader";
 import AQICard from "../components/AQICard";
 import PollutantCards from "../components/PollutantCards";
 import LoadingState from "../components/ui/LoadingState";
 import ErrorState from "../components/ui/ErrorState";
+import ValueBarChart from "../components/ui/ValueBarChart";
 import { useCurrentAQI } from "../hooks/useCurrentAQI";
 import { POLLUTANT_ITEMS } from "../utils/aqi";
 
@@ -32,7 +24,7 @@ function AirQuality() {
     <div>
       <PageHeader
         title="Live air quality"
-        description="Current Bengaluru AQI, pollutant concentrations, and health implications from Open-Meteo measurements."
+        description="Current air quality in Bengaluru, the main pollution readings, and what they may mean for your health."
         actions={
           <button className="refresh-button" type="button" onClick={reload}>
             <RefreshCw size={16} />
@@ -52,7 +44,7 @@ function AirQuality() {
 
       <div className="health-guidance">
         <div className="surface-card">
-          <h3 style={{ marginTop: 0 }}>Health implications</h3>
+          <h3 style={{ marginTop: 0 }}>How the air may affect health</h3>
           <p>{current?.health_message || "Health guidance is unavailable."}</p>
         </div>
         <div className="surface-card">
@@ -66,23 +58,19 @@ function AirQuality() {
         </div>
       </div>
 
-      <h2 className="section-title">Pollutant concentrations</h2>
+      <h2 className="section-title">Pollution levels</h2>
       <PollutantCards pollutants={current?.pollutants} />
 
       <div className="chart-card" style={{ marginTop: 18 }}>
-        <h3>Pollutant comparison</h3>
+        <h3>Today's pollution readings</h3>
         {chartData.length === 0 ? (
           <p>No pollutant measurements available.</p>
         ) : (
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-              <XAxis dataKey="name" />
-              <YAxis />
-              <Tooltip />
-              <Bar dataKey="value" name="µg/m³" fill="#0F766E" radius={[6, 6, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <ValueBarChart
+            data={chartData.map(({ name, value }) => ({ label: name, value }))}
+            ariaLabel="Today's pollutant readings"
+            unit="µg/m³"
+          />
         )}
       </div>
     </div>

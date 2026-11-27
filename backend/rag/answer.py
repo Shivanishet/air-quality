@@ -22,7 +22,7 @@ def is_air_quality_question(question):
     return any(keyword in question for keyword in AIR_QUALITY_KEYWORDS)
 
 
-def generate_answer(question):
+def generate_answer(question, location_context=""):
     question = question.strip()
 
     if not question:
@@ -56,6 +56,9 @@ Answer questions about programming, technology, science, education,
 general knowledge, everyday topics, and air quality.
 
 Use simple language and provide useful explanations.
+When live location conditions are supplied, use them to answer questions
+about the selected place, weather, air quality, and route estimates. Treat
+those values as current estimates and do not invent missing measurements.
 
 When air-quality reference information is available:
 - Use it when relevant.
@@ -70,6 +73,9 @@ Do not provide medical diagnoses.
     user_prompt = f"""
 REFERENCE INFORMATION:
 {context if context else "No reference documents provided. Use general knowledge."}
+
+LIVE LOCATION CONDITIONS:
+{location_context if location_context else "No location selected."}
 
 USER QUESTION:
 {question}
