@@ -371,7 +371,50 @@ def get_aqi_category(aqi):
 # ACTIVITY-BASED RECOMMENDATIONS
 # =====================================
 
-def get_activity_recommendation(aqi, activity):
+def get_activity_aqi_threshold(
+    activity,
+    age_group,
+    respiratory_sensitivity,
+    activity_level,
+    duration_minutes,
+):
+    thresholds = {
+        "walking": 100,
+        "running": 75,
+        "cycling": 75,
+        "outdoor_work": 75,
+        "indoor": 150,
+    }
+    threshold = thresholds[activity]
+
+    if age_group in ["under_18", "above_60"]:
+        threshold -= 10
+
+    threshold -= {
+        "none": 0,
+        "asthma": 20,
+        "allergies": 10,
+    }[respiratory_sensitivity]
+    threshold -= {
+        "low": 5,
+        "moderate": 0,
+        "high": 10,
+    }[activity_level]
+
+    if duration_minutes > 60:
+        threshold -= min(20, ((duration_minutes - 60) // 60 + 1) * 5)
+
+    return max(0, threshold)
+
+
+def get_activity_recommendation(
+    aqi,
+    activity,
+    age_group,
+    respiratory_sensitivity,
+    activity_level,
+    duration_minutes,
+):
 
     recommendations = []
 
@@ -430,17 +473,105 @@ def get_activity_recommendation(aqi, activity):
         ]
 
     activity_suggestions = {
-        "walking": "Choose a less polluted time or an indoor walking option when necessary.",
-        "running": "Consider indoor running or postponing intense exercise when pollution levels are elevated.",
-        "cycling": "Consider an indoor alternative or a less polluted time when conditions are unhealthy.",
-        "outdoor_work": "Take appropriate precautions and follow workplace air-quality safety guidance.",
-        "indoor": "Keep monitoring outdoor air quality and limit unnecessary outdoor exposure when levels are high."
+        "walking": (
+            "Walking is generally lower-intensity than running; choose a "
+            "comfortable pace and consider an indoor route if conditions worsen."
+        ),
+        "running": (
+            "Running increases breathing rate; reduce pace or move the session "
+            "indoors when air quality is elevated."
+        ),
+        "cycling": (
+            "Cycling can involve sustained exertion and roadside exposure; "
+            "consider an indoor alternative or a less polluted route."
+        ),
+        "outdoor_work": (
+            "Outdoor work may involve prolonged exposure; follow workplace "
+            "air-quality safety guidance and use available cleaner-air breaks."
+        ),
+        "indoor": (
+            "Indoor activity can reduce outdoor exposure, but indoor air "
+            "quality may differ; continue monitoring local conditions."
+        ),
     }
+
+    threshold = get_activity_aqi_threshold(
+        activity,
+        age_group,
+        respiratory_sensitivity,
+        activity_level,
+        duration_minutes,
+    )
+    activity_suggestion = activity_suggestions[activity]
+    if aqi > threshold:
+        activity_suggestion += (
+            f" The current AQI exceeds the conservative planning threshold "
+            f"of {threshold} for your selected profile; consider shortening, "
+            "reducing the intensity of, or moving this activity indoors."
+        )
+    else:
+        activity_suggestion += (
+            f" The current AQI is within the conservative planning threshold "
+            f"of {threshold} for your selected profile, but AQI alone cannot "
+            "establish that an activity is completely safe."
+        )
+
+    activity_labels = {
+        "walking": "walking",
+        "running": "running",
+        "cycling": "cycling",
+        "outdoor_work": "outdoor work",
+        "indoor": "indoor activity",
+    }
+    recommendations.append(
+        f"This guidance is for {duration_minutes} minutes of "
+        f"{activity_labels[activity]}."
+    )
+
+    if age_group == "under_18":
+        recommendations.append(
+            "Children and teenagers may be more affected by air pollution; "
+            "reduce outdoor exertion when air quality is elevated."
+        )
+    elif age_group == "above_60":
+        recommendations.append(
+            "Older adults may be more affected by air pollution; consider "
+            "shorter or indoor activity when air quality is elevated."
+        )
+
+    if respiratory_sensitivity == "asthma":
+        recommendations.append(
+            "Because you reported asthma, use extra caution during elevated "
+            "pollution and follow your clinician's existing action plan."
+        )
+    elif respiratory_sensitivity == "allergies":
+        recommendations.append(
+            "Because you reported allergies, consider symptoms and local "
+            "conditions when deciding whether to continue outdoors."
+        )
+
+    if activity_level == "low":
+        recommendations.append(
+            "Your activity level is set to low; keep the effort comfortable "
+            "and build intensity gradually."
+        )
+    elif activity_level == "high":
+        recommendations.append(
+            "Higher exertion can increase breathing rate and exposure; reduce "
+            "intensity when AQI rises."
+        )
+
+    if duration_minutes > 60 and aqi > 50:
+        recommendations.append(
+            "A session longer than one hour can increase time outdoors; "
+            "consider shortening it or taking breaks in cleaner air."
+        )
 
     return {
         "alert": alert,
-        "activity_suggestion": activity_suggestions[activity],
-        "recommendations": recommendations
+        "activity_suggestion": activity_suggestion,
+        "recommendations": recommendations,
+        "recommended_aqi_threshold": threshold,
     }
 
 
@@ -1258,11 +1389,6 @@ def health_recommendations():
 
         category_info = get_aqi_category(aqi)
 
-        activity_info = get_activity_recommendation(
-            aqi,
-            activity
-        )
-
         # Health profile inputs
         age_group = data.get("age_group", "18_60")
 
@@ -1304,43 +1430,32 @@ def health_recommendations():
                 "error": "Invalid activity level."
             }), 400
 
-        recommendations = list(
-            activity_info["recommendations"]
+        raw_duration = data.get("duration_minutes", 30)
+        try:
+            numeric_duration = float(raw_duration)
+        except (TypeError, ValueError):
+            return jsonify({
+                "error": "duration_minutes must be a whole number between 1 and 1440."
+            }), 400
+        if (
+            isinstance(raw_duration, bool)
+            or not np.isfinite(numeric_duration)
+            or not numeric_duration.is_integer()
+            or not 1 <= numeric_duration <= 1440
+        ):
+            return jsonify({
+                "error": "duration_minutes must be a whole number between 1 and 1440."
+            }), 400
+        duration_minutes = int(numeric_duration)
+
+        activity_info = get_activity_recommendation(
+            aqi,
+            activity,
+            age_group,
+            sensitivity,
+            activity_level,
+            duration_minutes,
         )
-
-        # Age-aware recommendations
-        if age_group == "under_18":
-            recommendations.append(
-                "Children should avoid prolonged outdoor exertion when pollution levels are elevated."
-            )
-
-        elif age_group == "above_60":
-            recommendations.append(
-                "Older adults should take extra precautions during elevated pollution."
-            )
-
-        # Respiratory sensitivity recommendations
-        if sensitivity == "asthma":
-            recommendations.append(
-                "People with asthma should reduce outdoor exertion when air quality is poor and follow their clinician's advice."
-            )
-
-        elif sensitivity == "allergies":
-            recommendations.append(
-                "Monitor allergy symptoms and consider reducing outdoor exposure when pollution is elevated."
-            )
-
-        # Activity intensity recommendations
-        if activity_level == "high" and aqi > 100:
-            recommendations.append(
-                "Consider reducing high-intensity exercise or choosing an indoor alternative."
-            )
-
-        # Activity-specific recommendations
-        if activity in ["running", "cycling"] and aqi > 150:
-            recommendations.append(
-                "Avoid strenuous outdoor exercise while air quality remains unhealthy."
-            )
 
         return jsonify({
 
@@ -1354,13 +1469,19 @@ def health_recommendations():
 
             "activity": activity,
 
+            "activity_duration_minutes": duration_minutes,
+
             "alert": activity_info["alert"],
 
             "health_message": category_info["health_message"],
 
             "activity_suggestion": activity_info["activity_suggestion"],
 
-            "recommendations": recommendations,
+            "recommendations": activity_info["recommendations"],
+
+            "recommended_aqi_threshold": activity_info[
+                "recommended_aqi_threshold"
+            ],
 
             "health_profile_applied": {
                 "age_group": age_group,

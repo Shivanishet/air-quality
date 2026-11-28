@@ -131,12 +131,12 @@ function PollutionTrends() {
             </div>
 
             <div className="trend-summary-card">
-              <span>Highest AQI</span>
+              <span>Maximum AQI</span>
               <h3>{summary.highest_aqi}</h3>
             </div>
 
             <div className="trend-summary-card">
-              <span>Lowest AQI</span>
+              <span>Minimum AQI</span>
               <h3>{summary.lowest_aqi}</h3>
             </div>
 

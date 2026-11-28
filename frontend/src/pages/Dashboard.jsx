@@ -9,18 +9,18 @@ import ErrorState from "../components/ui/ErrorState";
 import LoadingState from "../components/ui/LoadingState";
 import PollutantCards from "../components/PollutantCards";
 import ForecastChart from "../components/ForecastChart";
-import AQIChart from "../components/AQIChart";
+import LineSeriesChart from "../components/ui/LineSeriesChart";
 import { getAqiMeta } from "../utils/aqi";
 import {
   getCurrentAQI,
   getForecast,
-  getHistory,
+  getPollutionTrends,
 } from "../services/api";
 
 function Dashboard() {
   const [current, setCurrent] = useState(null);
   const [forecast, setForecast] = useState([]);
-  const [history, setHistory] = useState([]);
+  const [trends, setTrends] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
@@ -35,9 +35,9 @@ function Dashboard() {
       const results = await Promise.allSettled([
         getCurrentAQI(),
         getForecast(),
-        getHistory(),
+        getPollutionTrends(),
       ]);
-      const labels = ["live AQI", "forecast", "historical AQI"];
+      const labels = ["live AQI", "forecast", "pollution trend analysis"];
       const failures = [];
 
       results.forEach((result, index) => {
@@ -49,7 +49,7 @@ function Dashboard() {
         const { data } = result.value;
         if (index === 0) setCurrent(data);
         if (index === 1) setForecast(data.forecast || []);
-        if (index === 2) setHistory(data.history || []);
+        if (index === 2) setTrends(data);
       });
 
       if (failures.length > 0) {
@@ -188,15 +188,32 @@ function Dashboard() {
 
         <div className="preview-card">
           <div className="preview-card-head">
-            <h3>Historical AQI</h3>
-            <Link className="btn-secondary" to="/historical-data">
-              View Details
+            <h3>Pollution Trend Analysis</h3>
+            <Link className="btn-secondary" to="/pollution-trends">
+              View Analysis
             </Link>
           </div>
           <p className="meta-row">
-            Latest available history · {history.length} records
+            Historical AQI and pollutant trends ·{" "}
+            {trends?.summary?.total_readings ?? 0} readings
           </p>
-          <AQIChart data={history} compact />
+          <LineSeriesChart
+            data={trends?.daily_trends || []}
+            xKey="date"
+            formatX={(date) =>
+              new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
+                day: "2-digit",
+                month: "short",
+              })
+            }
+            formatY={(value) => Math.round(value)}
+            ariaLabel="Daily average, maximum, and minimum historical AQI trend"
+            series={[
+              { dataKey: "average_aqi", name: "Average AQI", color: "#16A34A" },
+              { dataKey: "maximum_aqi", name: "Maximum AQI", color: "#dc2626" },
+              { dataKey: "minimum_aqi", name: "Minimum AQI", color: "#0F766E" },
+            ]}
+          />
         </div>
       </div>
 

@@ -6,7 +6,7 @@ function RecommendationsPage() {
     <div>
       <PageHeader
         title="Health-aware recommendations"
-        description="Activity suitability uses live AQI together with the health profile saved on this device."
+        description="Activity guidance combines live AQI, your account's saved health profile, and the planned duration."
       />
       <Recommendations />
     </div>

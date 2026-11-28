@@ -2,6 +2,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { getForecast } from "../services/api";
 import { useUserPreferences } from "../contexts/user-preferences-context";
+import {
+  findRecommendedActivitySlots,
+  getActivityAQIThreshold,
+} from "../utils/activityPlanner";
 
 const DEFAULT_ACTIVITY_PREFERENCES = {
   activity: "walking",
@@ -33,26 +37,12 @@ function formatTime(dateString) {
 }
 
 // Generate personalized guidance.
-function getPersonalizedGuidance(aqi, conservativeProfile) {
-  if (aqi <= 50) {
-    return "Preferred AQI range. This is the lowest AQI category.";
-  }
-
-  if (aqi <= 100) {
-    return conservativeProfile
-      ? "Caution: Consider reducing prolonged or intense outdoor activity."
-      : "Moderate air quality. Most people can continue normal activities.";
-  }
-
-  if (aqi <= 150) {
-    return "Consider reducing prolonged outdoor exertion, especially if sensitive to pollution.";
-  }
-
-  if (aqi <= 200) {
-    return "Avoid prolonged or intense outdoor activity. Consider an indoor alternative.";
-  }
-
-  return "Very high pollution. Avoid outdoor exercise and consider staying indoors.";
+function getPersonalizedGuidance(activity, threshold) {
+  return (
+    `Every forecast hour in this ${activity.replace("_", " ")} slot is at or ` +
+    `below your conservative planning threshold of ${threshold}. AQI alone ` +
+    "cannot establish that outdoor activity is completely safe."
+  );
 }
 
 function SmartActivityPlanner() {
@@ -117,109 +107,24 @@ function SmartActivityPlanner() {
     fetchForecast();
   }, []);
 
-  // Determine whether conservative recommendations are needed.
-  const conservativeProfile =
-    healthProfile.age_group !== "18_60" ||
-    healthProfile.respiratory_sensitivity !== "none" ||
-    healthProfile.activity_level === "high" ||
-    activity === "running" ||
-    activity === "cycling";
-
-  const preferredAQIThreshold = conservativeProfile ? 50 : 100;
+  const preferredAQIThreshold = getActivityAQIThreshold(
+    activity,
+    healthProfile,
+    duration
+  );
 
   // Generate recommended activity time slots.
   const recommendedSlots = useMemo(() => {
-    const now = new Date();
-
-    const futureForecast = forecast
-      .filter(
-        (item) => new Date(item.forecast_time) > now
-      )
-      .sort(
-        (a, b) =>
-          new Date(a.forecast_time) -
-          new Date(b.forecast_time)
-      );
-
-    const slots = [];
-
-    for (
-      let i = 0;
-      i <= futureForecast.length - duration;
-      i++
-    ) {
-      const window = futureForecast.slice(
-        i,
-        i + duration
-      );
-
-      // Ensure forecast hours are consecutive.
-      const isConsecutive = window.every(
-        (item, index) => {
-          if (index === 0) return true;
-
-          const previous = new Date(
-            window[index - 1].forecast_time
-          );
-
-          const current = new Date(
-            item.forecast_time
-          );
-
-          return (
-            current - previous === 60 * 60 * 1000
-          );
-        }
-      );
-
-      if (!isConsecutive) continue;
-
-      const averageAQI =
-        window.reduce(
-          (sum, item) =>
-            sum + Number(item.predicted_us_aqi),
-          0
-        ) / duration;
-
-      const start = window[0].forecast_time;
-
-      const end = new Date(
-        new Date(
-          window[window.length - 1].forecast_time
-        ).getTime() + 60 * 60 * 1000
-      );
-
-      slots.push({
-        start,
-        end,
-        averageAQI,
-      });
-    }
-
-    // Sort by lowest predicted AQI.
-    const sortedSlots = slots.sort(
-      (a, b) => a.averageAQI - b.averageAQI
-    );
-
-    // Prefer slots meeting the health-aware threshold.
-    const preferredSlots = sortedSlots.filter(
-      (slot) =>
-        slot.averageAQI <= preferredAQIThreshold
-    );
-
-    return {
-      slots: (
-        preferredSlots.length > 0
-          ? preferredSlots
-          : sortedSlots
-      ).slice(0, 3),
-
-      hasPreferredSlots: preferredSlots.length > 0,
-    };
+    return findRecommendedActivitySlots(forecast, {
+      activity,
+      duration,
+      healthProfile,
+    });
   }, [
     forecast,
     duration,
-    preferredAQIThreshold,
+    activity,
+    healthProfile,
   ]);
 
   if (loading || healthProfileLoading || activityPreferencesLoading) {
@@ -323,19 +228,12 @@ function SmartActivityPlanner() {
       <h4>Personalized recommended time slots</h4>
 
       {recommendedSlots.slots.length === 0 ? (
-        <p>
-          No suitable forecast time slots are available.
+        <p className="planner-note" role="status">
+          No suitable time slots found in the available forecast period.
+          Consider reducing outdoor activity or checking again later.
         </p>
       ) : (
         <>
-          {!recommendedSlots.hasPreferredSlots && (
-            <p className="planner-note">
-              No forecast slots meet your preferred AQI
-              threshold of {preferredAQIThreshold}.
-              Showing the three lowest-AQI alternatives instead.
-            </p>
-          )}
-
           <div className="planner-results">
             {recommendedSlots.slots.map(
               (slot, index) => (
@@ -362,14 +260,19 @@ function SmartActivityPlanner() {
                   </p>
 
                   <p>
+                    Highest AQI during activity:{" "}
+                    <strong>{slot.maximumAQI.toFixed(1)}</strong>
+                  </p>
+
+                  <p>
                     Category:{" "}
-                    {getAQICategory(slot.averageAQI)}
+                    {getAQICategory(slot.maximumAQI)}
                   </p>
 
                   <p>
                     {getPersonalizedGuidance(
-                      slot.averageAQI,
-                      conservativeProfile
+                      activity,
+                      preferredAQIThreshold
                     )}
                   </p>
 

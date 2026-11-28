@@ -11,6 +11,7 @@ const DEFAULT_HEALTH_PROFILE = {
 
 function Recommendations() {
   const [activity, setActivity] = useState("walking");
+  const [durationMinutes, setDurationMinutes] = useState(30);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -19,44 +20,41 @@ function Recommendations() {
     healthProfileLoading,
   } = useUserPreferences();
 
-  const fetchRecommendations = async (selectedActivity, profile) => {
-    try {
-      setLoading(true);
-      setError("");
-      const response = await getHealthAwareRecommendations(
-        selectedActivity,
-        profile
-      );
-
-      setData(response.data);
-    } catch (err) {
-      console.error("Recommendations error:", err);
-      setError(
-        err.response?.data?.error ||
-        "Unable to load recommendations. Please try again."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
     if (healthProfileLoading) return undefined;
     const profile = { ...DEFAULT_HEALTH_PROFILE, ...healthProfile };
-    const timer = window.setTimeout(
-      () => fetchRecommendations(activity, profile),
-      0
-    );
+    const fetchRecommendations = async () => {
+      try {
+        setLoading(true);
+        setError("");
+        const response = await getHealthAwareRecommendations(
+          activity,
+          profile,
+          durationMinutes
+        );
+
+        setData(response.data);
+      } catch (err) {
+        console.error("Recommendations error:", err);
+        setError(
+          err.response?.data?.error ||
+            "Unable to load recommendations. Please try again."
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+    const timer = window.setTimeout(fetchRecommendations, 0);
     return () => window.clearTimeout(timer);
-  }, [activity, healthProfile, healthProfileLoading]);
+  }, [activity, durationMinutes, healthProfile, healthProfileLoading]);
 
   return (
     <section className="recommendations-section" id="recommendations">
       <div className="section-heading">
         <h2>Personalized Health Recommendations</h2>
         <p>
-          Get activity-based suggestions according to the latest air quality
-          and your saved health profile.
+          Get activity-based suggestions using the latest air quality, your
+          saved health profile, and planned duration.
         </p>
       </div>
 
@@ -73,6 +71,20 @@ function Recommendations() {
           <option value="cycling">Cycling</option>
           <option value="outdoor_work">Outdoor Work</option>
           <option value="indoor">Indoor Activities</option>
+        </select>
+
+        <label htmlFor="recommendation-duration">
+          Planned activity duration
+        </label>
+        <select
+          id="recommendation-duration"
+          value={durationMinutes}
+          onChange={(event) => setDurationMinutes(Number(event.target.value))}
+        >
+          <option value={15}>15 minutes</option>
+          <option value={30}>30 minutes</option>
+          <option value={60}>1 hour</option>
+          <option value={120}>2 hours</option>
         </select>
       </div>
 
@@ -97,6 +109,11 @@ function Recommendations() {
 
             <p>
               Category: <strong>{data.aqi_category}</strong>
+            </p>
+
+            <p>
+              Selected activity duration:{" "}
+              <strong>{data.activity_duration_minutes} minutes</strong>
             </p>
 
             <p>{data.health_message}</p>

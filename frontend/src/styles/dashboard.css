@@ -235,51 +235,6 @@
   height: 100%;
 }
 
-/* DATE FILTER */
-
-.date-filter {
-  display: flex;
-  align-items: end;
-  flex-wrap: wrap;
-  gap: 20px;
-  background: white;
-  padding: 25px;
-  border-radius: 14px;
-  border: 1px solid #e5e7eb;
-}
-
-.date-filter div {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.date-filter label {
-  color: #475569;
-  font-size: 14px;
-}
-
-.date-filter input {
-  padding: 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 7px;
-  max-width: 100%;
-}
-
-.date-filter button {
-  background: #16A34A;
-  color: white;
-  padding: 11px 22px;
-  border: none;
-  border-radius: 7px;
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-.date-filter button:hover {
-  background: #15803d;
-}
-
 /* LOADING AND ERROR */
 
 .loading {
@@ -291,12 +246,6 @@
 .loading-message {
   margin-top: 15px;
   color: #16A34A;
-}
-
-.record-count {
-  margin-top: 15px;
-  color: #64748b;
-  font-size: 14px;
 }
 
 .error-message {
@@ -502,31 +451,7 @@ html {
     margin: 5px 5px 20px;
   }
 
-  /* Date filter */
 
-  .date-filter {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 15px;
-    padding: 18px;
-  }
-
-  .date-filter div {
-    width: 100%;
-  }
-
-  .date-filter input {
-    width: 100%;
-  }
-
-  .date-filter button {
-    width: 100%;
-    padding: 12px;
-  }
-
-  .record-count {
-    font-size: 12px;
-  }
 }
 
 /* EXTRA SMALL MOBILE */
@@ -865,61 +790,6 @@ html {
   }
 }
 
-.exposure-section {
-  background: var(--card-bg, #ffffff);
-  padding: 24px;
-  border-radius: 14px;
-  margin-bottom: 28px;
-  border: 1px solid #e5e7eb;
-}
-
-.exposure-section label {
-  display: block;
-  margin: 16px 0 8px;
-  font-weight: 600;
-}
-
-.exposure-section input {
-  padding: 10px;
-  width: 100%;
-  max-width: 250px;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  margin-right: 12px;
-}
-
-.exposure-section button {
-  padding: 11px 18px;
-  background: #16A34A;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.exposure-section button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.exposure-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-  margin-top: 20px;
-}
-
-.exposure-card {
-  padding: 18px;
-  border-radius: 12px;
-  background: #f3f6fb;
-}
-
-.exposure-note {
-  margin-top: 18px;
-  font-size: 13px;
-  color: #64748b;
-}
 /* SMART ACTIVITY PLANNER */
 
 .planner-section {
@@ -2750,7 +2620,6 @@ html {
 .recommendation-selector select,
 .trend-date-filter input,
 .planner-controls select,
-.exposure-section input,
 .simulator-control input {
   transition:
     border-color 0.18s ease,
@@ -2766,7 +2635,6 @@ html {
 .comparison-heading button,
 .health-profile-form button,
 .trend-date-filter button,
-.exposure-section button,
 .simulator-reset,
 .pollution-alert-footer button {
   background: var(--primary);
@@ -2779,7 +2647,6 @@ html {
 .comparison-heading button:hover:not(:disabled),
 .health-profile-form button:hover:not(:disabled),
 .trend-date-filter button:hover:not(:disabled),
-.exposure-section button:hover:not(:disabled),
 .simulator-reset:hover,
 .pollution-alert-footer button:hover:not(:disabled) {
   transform: translateY(-1px);
@@ -2808,7 +2675,6 @@ html {
 .recommendations-section,
 .planner-section,
 .simulator-section,
-.exposure-section,
 .health-profile,
 .location-search,
 .pollution-alert {
@@ -2852,7 +2718,6 @@ html {
 .recommendations-section,
 .planner-section,
 .simulator-section,
-.exposure-section,
 .health-profile,
 .location-search {
   margin-top: 0;
@@ -2863,7 +2728,6 @@ html {
 .planner-controls select,
 .health-form-group select,
 .health-form-group input,
-.exposure-section input,
 .simulator-control input,
 .trend-date-filter input,
 .location-search-form input {
@@ -2875,7 +2739,6 @@ html {
 .planner-controls select:focus,
 .health-form-group select:focus,
 .health-form-group input:focus,
-.exposure-section input:focus,
 .simulator-control input:focus,
 .trend-date-filter input:focus,
 .location-search-form input:focus,
@@ -2891,7 +2754,6 @@ html {
 .recommendation-list,
 .planner-card,
 .simulator-card,
-.exposure-card,
 .compare-item,
 .hotspot-highlight,
 .trend-summary-card,
@@ -2911,8 +2773,7 @@ html {
 }
 
 .planner-card,
-.simulator-card,
-.exposure-card {
+.simulator-card {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
@@ -2920,8 +2781,7 @@ html {
   margin-top: 0;
 }
 
-.trend-date-filter,
-.date-filter {
+.trend-date-filter {
   background: #fff;
   box-shadow: var(--shadow-sm);
 }
@@ -3155,7 +3015,6 @@ html {
   .recommendations-section,
   .planner-section,
   .simulator-section,
-  .exposure-section,
   .health-profile,
   .location-search,
   .pollution-alert {
@@ -3223,7 +3082,6 @@ html {
 :root[data-theme="dark"] .stat-card,
 :root[data-theme="dark"] .feature-card,
 :root[data-theme="dark"] .pollutant-card,
-:root[data-theme="dark"] .date-filter,
 :root[data-theme="dark"] .trend-date-filter,
 :root[data-theme="dark"] .location-search,
 :root[data-theme="dark"] .health-profile,
@@ -3235,8 +3093,6 @@ html {
 :root[data-theme="dark"] .planner-card,
 :root[data-theme="dark"] .simulator-section,
 :root[data-theme="dark"] .simulator-card,
-:root[data-theme="dark"] .exposure-section,
-:root[data-theme="dark"] .exposure-card,
 :root[data-theme="dark"] .comparison-card,
 :root[data-theme="dark"] .compare-item,
 :root[data-theme="dark"] .chat-thread,
@@ -3434,7 +3290,6 @@ html {
 
 :root[data-theme="dark"] .location,
 :root[data-theme="dark"] .nav-button,
-:root[data-theme="dark"] .date-filter label,
 :root[data-theme="dark"] .trend-date-filter label,
 :root[data-theme="dark"] .planner-controls label,
 :root[data-theme="dark"] .simulator-control label {
@@ -3474,7 +3329,6 @@ html {
 }
 
 :root[data-theme="dark"] .page-heading p,
-:root[data-theme="dark"] .record-count,
 :root[data-theme="dark"] .pollutant-card p,
 :root[data-theme="dark"] .pollutant-card small,
 :root[data-theme="dark"] .recommendation-alert p,
@@ -3483,7 +3337,6 @@ html {
 :root[data-theme="dark"] .recommendation-note,
 :root[data-theme="dark"] .planner-note,
 :root[data-theme="dark"] .simulator-note,
-:root[data-theme="dark"] .exposure-note,
 :root[data-theme="dark"] .forecast-note,
 :root[data-theme="dark"] .forecast-description,
 :root[data-theme="dark"] .city-result small,
@@ -3524,7 +3377,6 @@ html {
 :root[data-theme="dark"] .recommendation-list,
 :root[data-theme="dark"] .planner-card,
 :root[data-theme="dark"] .simulator-card,
-:root[data-theme="dark"] .exposure-card,
 :root[data-theme="dark"] .city-result,
 :root[data-theme="dark"] .location-aqi-card,
 :root[data-theme="dark"] .location-pollutants div,

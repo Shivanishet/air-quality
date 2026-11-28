@@ -87,6 +87,62 @@ class DatabaseHealthTest(unittest.TestCase):
             },
         )
 
+    def test_trends_returns_date_filtered_aqi_statistics_and_pollutant_averages(self):
+        with self.client.session_transaction() as browser_session:
+            browser_session["user_id"] = "test-user"
+
+        dataset = pd.DataFrame(
+            [
+                {
+                    "time": pd.Timestamp("2026-11-02 12:00:00"),
+                    "us_aqi": 40,
+                    "pm2_5": 10,
+                    "pm10": 20,
+                    "carbon_monoxide": 100,
+                    "nitrogen_dioxide": 4,
+                    "sulphur_dioxide": 2,
+                    "ozone": 30,
+                },
+                {
+                    "time": pd.Timestamp("2026-11-02 13:00:00"),
+                    "us_aqi": 80,
+                    "pm2_5": 20,
+                    "pm10": 40,
+                    "carbon_monoxide": 200,
+                    "nitrogen_dioxide": 8,
+                    "sulphur_dioxide": 4,
+                    "ozone": 50,
+                },
+                {
+                    "time": pd.Timestamp("2026-11-03 14:00:00"),
+                    "us_aqi": 20,
+                    "pm2_5": 5,
+                    "pm10": 10,
+                    "carbon_monoxide": 50,
+                    "nitrogen_dioxide": 2,
+                    "sulphur_dioxide": 1,
+                    "ozone": 20,
+                },
+            ]
+        )
+        with patch("app.history_data", dataset):
+            response = self.client.get(
+                "/api/trends?start_date=2026-11-02&end_date=2026-11-02"
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["summary"]["average_aqi"], 60)
+        self.assertEqual(response.json["summary"]["highest_aqi"], 80)
+        self.assertEqual(response.json["summary"]["lowest_aqi"], 40)
+        self.assertEqual(response.json["summary"]["total_readings"], 2)
+        self.assertEqual(response.json["daily_trends"][0]["maximum_aqi"], 80)
+        self.assertEqual(response.json["daily_trends"][0]["minimum_aqi"], 40)
+        self.assertEqual(response.json["pollutant_averages"]["pm2_5"], 15)
+        self.assertEqual(response.json["pollutant_averages"]["pm10"], 30)
+        self.assertEqual(
+            response.json["pollutant_averages"]["nitrogen_dioxide"], 6
+        )
+
 
 class DatabaseConnectionTest(unittest.TestCase):
     def tearDown(self):

@@ -17,15 +17,6 @@ export const getCurrentAQI = () => api.get("/current");
 
 export const getForecast = () => api.get("/forecast");
 
-export const getHistory = (startDate, endDate, limit = 100) =>
-  api.get("/history", {
-    params: {
-      start_date: startDate,
-      end_date: endDate,
-      limit,
-    },
-  });
-
 export const getPollutionTrends = (startDate, endDate) =>
   api.get("/trends", {
     params: {
@@ -99,16 +90,16 @@ export const getRecommendations = (activity = "walking") =>
     params: { activity },
   });
 
-export const getHealthAwareRecommendations = (activity, profile) =>
+export const getHealthAwareRecommendations = (
+  activity,
+  profile,
+  durationMinutes = 30
+) =>
   api.post("/recommendations", {
     activity,
     age_group: profile.age_group,
     respiratory_sensitivity: profile.respiratory_sensitivity,
     activity_level: profile.activity_level,
-  });
-
-export const calculateExposure = (durationMinutes) =>
-  api.post("/exposure", {
     duration_minutes: durationMinutes,
   });
 

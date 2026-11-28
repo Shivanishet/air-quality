@@ -18,15 +18,9 @@ export const NAV_ITEMS = [
     icon: "CloudSun",
   },
   {
-    to: "/historical-data",
-    label: "Historical Data",
-    description: "Filter and chart past Bengaluru AQI readings.",
-    icon: "History",
-  },
-  {
     to: "/pollution-trends",
     label: "Pollution Trends",
-    description: "Averages, peaks, and pollutant patterns over time.",
+    description: "Analyze historical AQI and pollutant trends over a selected date range.",
     icon: "TrendingUp",
   },
   {
@@ -40,12 +34,6 @@ export const NAV_ITEMS = [
     label: "Activity Planner",
     description: "Find lower-AQI time slots for outdoor activity.",
     icon: "CalendarClock",
-  },
-  {
-    to: "/exposure-assessment",
-    label: "Exposure Assessment",
-    description: "Estimate PM concentration-time for a duration.",
-    icon: "Shield",
   },
   {
     to: "/pollution-simulator",
@@ -86,10 +74,6 @@ export const PAGE_META = {
     title: "AQI Forecast",
     crumbs: ["AQI Forecast"],
   },
-  "/historical-data": {
-    title: "Historical Air Quality",
-    crumbs: ["Historical Data"],
-  },
   "/pollution-trends": {
     title: "Pollution Trend Analysis",
     crumbs: ["Pollution Trends"],
@@ -101,10 +85,6 @@ export const PAGE_META = {
   "/activity-planner": {
     title: "Smart Activity Planner",
     crumbs: ["Activity Planner"],
-  },
-  "/exposure-assessment": {
-    title: "Pollution Exposure Assessment",
-    crumbs: ["Exposure Assessment"],
   },
   "/pollution-simulator": {
     title: "What-If Pollution Simulator",
