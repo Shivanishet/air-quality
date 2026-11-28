@@ -37,12 +37,19 @@ const ICONS = {
 function Sidebar({ collapsed, onToggle, mobileOpen, onNavigate }) {
   return (
     <aside
+      id="main-navigation"
       className={`sidebar ${collapsed ? "collapsed" : ""} ${
         mobileOpen ? "mobile-open" : ""
       }`}
+      aria-label="AIGuard AI navigation"
     >
-      <NavLink to="/dashboard" className="sidebar-brand" onClick={onNavigate}>
-        <div className="sidebar-brand-mark">
+      <NavLink
+        to="/dashboard"
+        className="sidebar-brand"
+        onClick={onNavigate}
+        aria-label="AIGuard AI dashboard"
+      >
+        <div className="sidebar-brand-mark" aria-hidden="true">
           <Leaf size={20} />
         </div>
         <div>
@@ -51,7 +58,7 @@ function Sidebar({ collapsed, onToggle, mobileOpen, onNavigate }) {
         </div>
       </NavLink>
 
-      <nav className="sidebar-nav">
+      <nav className="sidebar-nav" aria-label="Primary navigation">
         <div className="sidebar-section-label">Platform</div>
         {NAV_ITEMS.map((item) => {
           const Icon = ICONS[item.icon];
@@ -64,9 +71,10 @@ function Sidebar({ collapsed, onToggle, mobileOpen, onNavigate }) {
                 `sidebar-link ${isActive ? "active" : ""}`
               }
               title={item.label}
+              aria-label={item.label}
               onClick={onNavigate}
             >
-              <Icon size={18} />
+              <Icon size={18} aria-hidden="true" />
               <span className="nav-label">{item.label}</span>
             </NavLink>
           );
@@ -79,9 +87,10 @@ function Sidebar({ collapsed, onToggle, mobileOpen, onNavigate }) {
             `sidebar-link ${isActive ? "active" : ""}`
           }
           title="Profile & Settings"
+          aria-label="Profile and settings"
           onClick={onNavigate}
         >
-          <User size={18} />
+          <User size={18} aria-hidden="true" />
           <span className="nav-label">Profile & Settings</span>
         </NavLink>
       </nav>
@@ -92,8 +101,13 @@ function Sidebar({ collapsed, onToggle, mobileOpen, onNavigate }) {
           className="sidebar-toggle"
           onClick={onToggle}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={!collapsed}
         >
-          {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          {collapsed ? (
+            <PanelLeftOpen size={18} aria-hidden="true" />
+          ) : (
+            <PanelLeftClose size={18} aria-hidden="true" />
+          )}
           <span className="nav-label">{collapsed ? "Expand" : "Collapse"}</span>
         </button>
       </div>

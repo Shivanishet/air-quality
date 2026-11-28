@@ -1,32 +1,28 @@
 
 import { useEffect, useState } from "react";
 import { getHealthAwareRecommendations } from "../services/api";
+import { useUserPreferences } from "../contexts/user-preferences-context";
+
+const DEFAULT_HEALTH_PROFILE = {
+  age_group: "18_60",
+  respiratory_sensitivity: "none",
+  activity_level: "moderate",
+};
 
 function Recommendations() {
   const [activity, setActivity] = useState("walking");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const {
+    healthProfile,
+    healthProfileLoading,
+  } = useUserPreferences();
 
-  const fetchRecommendations = async (selectedActivity) => {
+  const fetchRecommendations = async (selectedActivity, profile) => {
     try {
       setLoading(true);
       setError("");
-
-      // Read the saved health profile
-      const savedProfile = localStorage.getItem("aiguardHealthProfile");
-
-      const defaultProfile = {
-        age_group: "18_60",
-        respiratory_sensitivity: "none",
-        activity_level: "moderate",
-      };
-
-      const profile = savedProfile
-        ? { ...defaultProfile, ...JSON.parse(savedProfile) }
-        : defaultProfile;
-
-      // Send activity and health profile to backend
       const response = await getHealthAwareRecommendations(
         selectedActivity,
         profile
@@ -45,9 +41,14 @@ function Recommendations() {
   };
 
   useEffect(() => {
-    const timer = window.setTimeout(() => fetchRecommendations(activity), 0);
+    if (healthProfileLoading) return undefined;
+    const profile = { ...DEFAULT_HEALTH_PROFILE, ...healthProfile };
+    const timer = window.setTimeout(
+      () => fetchRecommendations(activity, profile),
+      0
+    );
     return () => window.clearTimeout(timer);
-  }, [activity]);
+  }, [activity, healthProfile, healthProfileLoading]);
 
   return (
     <section className="recommendations-section" id="recommendations">

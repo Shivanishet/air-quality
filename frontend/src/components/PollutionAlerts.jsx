@@ -8,9 +8,9 @@ import {
   X,
 } from "lucide-react";
 import BrowserNotificationControl from "./ui/BrowserNotificationControl";
+import { useUserPreferences } from "../contexts/user-preferences-context";
 
-const HISTORY_KEY = "aiguardPollutionAlertHistory";
-const LAST_ALERT_KEY = "aiguardLastPollutionAlert";
+const EMPTY_POLLUTANTS = Object.freeze({});
 
 const POLLUTANT_THRESHOLDS = [
   { key: "pm2_5", name: "PM2.5", threshold: 15, unit: "µg/m³" },
@@ -20,24 +20,6 @@ const POLLUTANT_THRESHOLDS = [
   { key: "sulphur_dioxide", name: "Sulphur Dioxide", threshold: 40, unit: "µg/m³" },
   { key: "ozone", name: "Ozone", threshold: 100, unit: "µg/m³" },
 ];
-
-function getSavedProfile() {
-  try {
-    const saved = localStorage.getItem("aiguardHealthProfile");
-    return saved ? JSON.parse(saved) : null;
-  } catch {
-    return null;
-  }
-}
-
-function getSavedHistory() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
-  }
-}
 
 function getAQIAlert(aqi) {
   if (aqi == null || !Number.isFinite(Number(aqi))) {
@@ -104,24 +86,26 @@ function getAQIAlert(aqi) {
   };
 }
 
-function PollutionAlerts({ aqi, category, pollutants = {} }) {
-  const [profile, setProfile] = useState(getSavedProfile);
+function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
+  const {
+    healthProfile,
+    isAuthenticated,
+    accountId,
+    alertsEnabled,
+    alertHistory: history,
+    alertsLoading,
+    alertsError,
+    savePollutionAlertsEnabled,
+    recordPollutionAlertEvent,
+    deletePollutionAlertHistoryEntry,
+    clearPollutionAlertHistory,
+  } = useUserPreferences();
+  const profile = healthProfile;
+  const [actionError, setActionError] = useState(null);
+  const currentActionError =
+    actionError?.accountId === accountId ? actionError.message : "";
 
-  const [history, setHistory] = useState(getSavedHistory);
-
-  useEffect(() => {
-    const updateProfile = () => setProfile(getSavedProfile());
-
-    window.addEventListener("healthProfileUpdated", updateProfile);
-    return () => window.removeEventListener("healthProfileUpdated", updateProfile);
-  }, []);
-
-  // Keep history synchronized with browser storage.
-  useEffect(() => {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-  }, [history]);
-
-  const aqiAlert = getAQIAlert(aqi);
+  const aqiAlert = useMemo(() => getAQIAlert(aqi), [aqi]);
 
   const personalAlert = useMemo(() => {
     if (!profile || aqi == null || !Number.isFinite(Number(aqi))) {
@@ -193,47 +177,68 @@ function PollutionAlerts({ aqi, category, pollutants = {} }) {
     return alerts;
   }, [aqiAlert, personalAlert, pollutantAlerts]);
 
-  // Generate a new history entry and notification when the alert state changes.
   useEffect(() => {
-    const signature = activeAlerts
-      .map((item) => item.id)
-      .sort()
-      .join("|");
+    if (!isAuthenticated || alertsLoading || !alertsEnabled) return;
 
-    const previousSignature = localStorage.getItem(LAST_ALERT_KEY) || "";
+    let active = true;
+    recordPollutionAlertEvent(
+      activeAlerts.map(({ id, title }) => ({ id, title }))
+    ).catch(() => {
+      if (active) {
+        setActionError({
+          accountId,
+          message: "Could not save your pollution alert history.",
+        });
+      }
+    });
 
-    if (signature === previousSignature) return;
-
-    localStorage.setItem(LAST_ALERT_KEY, signature);
-
-    if (!signature) return;
-
-    const entry = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      timestamp: new Date().toISOString(),
-      title: activeAlerts.length === 1
-        ? activeAlerts[0].title
-        : `${activeAlerts.length} pollution alerts detected`,
-      details: activeAlerts.map((item) => item.title),
+    return () => {
+      active = false;
     };
+  }, [
+    activeAlerts,
+    accountId,
+    alertsEnabled,
+    alertsLoading,
+    isAuthenticated,
+    recordPollutionAlertEvent,
+  ]);
 
-    window.queueMicrotask(() =>
-      setHistory((previous) => [entry, ...previous].slice(0, 10))
-    );
-
-  }, [activeAlerts]);
-
-  // Delete one history entry.
-  const deleteHistoryItem = (id) => {
-    setHistory((previous) => previous.filter((item) => item.id !== id));
+  const handleAlertsEnabledChange = async (event) => {
+    setActionError(null);
+    try {
+      await savePollutionAlertsEnabled(event.target.checked);
+    } catch {
+      setActionError({
+        accountId,
+        message: "Could not update your pollution alert setting.",
+      });
+    }
   };
 
-  // Delete all history entries.
-  const clearHistory = () => {
-  setHistory([]);
-  localStorage.removeItem(HISTORY_KEY);
-  localStorage.removeItem(LAST_ALERT_KEY);
-};
+  const handleDeleteHistoryItem = async (id) => {
+    setActionError(null);
+    try {
+      await deletePollutionAlertHistoryEntry(id);
+    } catch {
+      setActionError({
+        accountId,
+        message: "Could not delete this pollution alert.",
+      });
+    }
+  };
+
+  const handleClearHistory = async () => {
+    setActionError(null);
+    try {
+      await clearPollutionAlertHistory();
+    } catch {
+      setActionError({
+        accountId,
+        message: "Could not clear your pollution alert history.",
+      });
+    }
+  };
 
   const formatTime = (timestamp) =>
     new Date(timestamp).toLocaleString("en-IN", {
@@ -312,6 +317,22 @@ function PollutionAlerts({ aqi, category, pollutants = {} }) {
         <BrowserNotificationControl className="notification-action-button" />
       </div>
 
+      <div className="pollution-alert-preferences">
+        {isAuthenticated ? (
+          <label>
+            <input
+              type="checkbox"
+              checked={alertsEnabled}
+              disabled={alertsLoading}
+              onChange={handleAlertsEnabledChange}
+            />
+            Enable pollution alerts for this account
+          </label>
+        ) : (
+          <p>Sign in to save account-specific alert preferences.</p>
+        )}
+      </div>
+
       <div className="pollution-alert-history">
         <div className="pollution-history-heading">
           <h4>
@@ -322,7 +343,7 @@ function PollutionAlerts({ aqi, category, pollutants = {} }) {
           {history.length > 0 && (
             <button
               type="button"
-              onClick={clearHistory}
+              onClick={handleClearHistory}
               className="pollution-clear-history"
             >
               <Trash2 size={15} />
@@ -331,7 +352,9 @@ function PollutionAlerts({ aqi, category, pollutants = {} }) {
           )}
         </div>
 
-        {history.length === 0 ? (
+        {alertsLoading ? (
+          <p>Loading saved alert history...</p>
+        ) : history.length === 0 ? (
           <p>No previous pollution alerts recorded.</p>
         ) : (
           history.map((item) => (
@@ -342,7 +365,7 @@ function PollutionAlerts({ aqi, category, pollutants = {} }) {
                 <button
                   type="button"
                   className="pollution-delete-history-item"
-                  onClick={() => deleteHistoryItem(item.id)}
+                  onClick={() => handleDeleteHistoryItem(item.id)}
                   title="Delete this alert"
                   aria-label={`Delete ${item.title}`}
                 >
@@ -361,6 +384,12 @@ function PollutionAlerts({ aqi, category, pollutants = {} }) {
           ))
         )}
       </div>
+
+      {(alertsError || currentActionError) && (
+        <p role="alert" className="pollution-alert-error">
+          {currentActionError || alertsError}
+        </p>
+      )}
 
       <p className="pollution-alert-note">
         General air-quality guidance and indicative pollutant triggers,

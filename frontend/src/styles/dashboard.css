@@ -1305,6 +1305,89 @@ html {
   cursor: not-allowed;
 }
 
+.pollution-alert-preferences {
+  margin-top: 16px;
+  color: #475569;
+  font-size: 13px;
+}
+
+.pollution-alert-preferences label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+
+.pollution-alert-preferences input {
+  accent-color: #16a34a;
+}
+
+.pollution-alert-preferences p,
+.pollution-alert-error {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.pollution-alert-error {
+  margin-top: 12px;
+  color: #b91c1c;
+}
+
+.legacy-preferences-migration {
+  position: fixed;
+  z-index: 1200;
+  right: 20px;
+  bottom: 20px;
+  width: min(440px, calc(100vw - 40px));
+  padding: 18px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgb(15 23 42 / 18%);
+  color: #334155;
+}
+
+.legacy-preferences-migration h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.legacy-preferences-migration p,
+.legacy-preferences-migration li {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.legacy-preferences-migration ul {
+  margin: 8px 0 14px;
+}
+
+.legacy-preferences-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.legacy-preferences-actions button {
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #f8fafc;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.legacy-preferences-actions button:first-child {
+  border-color: #15803d;
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.legacy-preferences-actions button:disabled {
+  cursor: wait;
+}
+
 .browser-notification-control {
   display: inline-flex;
   flex-direction: column;

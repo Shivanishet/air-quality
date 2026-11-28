@@ -2,7 +2,8 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "/api",
+  baseURL: import.meta.env.VITE_API_BASE_URL || "/api",
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
@@ -35,7 +36,51 @@ export const getPollutionTrends = (startDate, endDate) =>
 
 export const getHealth = () => api.get("/health");
 
-export const getAuthSession = () => api.get("/auth/session");
+export const getAuthSession = () => api.get("/auth/me");
+
+export const getHealthProfile = () =>
+  api.get("/preferences/health-profile");
+
+export const saveHealthProfile = (healthProfile) =>
+  api.put("/preferences/health-profile", {
+    health_profile: healthProfile,
+  });
+
+export const getActivityPreferences = () =>
+  api.get("/preferences/activity-preferences");
+
+export const saveActivityPreferences = (activityPreferences) =>
+  api.put("/preferences/activity-preferences", {
+    activity_preferences: activityPreferences,
+  });
+
+export const getPollutionAlertPreferences = () =>
+  api.get("/preferences/pollution-alerts");
+
+export const savePollutionAlertsEnabled = (enabled) =>
+  api.put("/preferences/pollution-alerts/enabled", { enabled });
+
+export const recordPollutionAlertEvent = (alerts) =>
+  api.post("/preferences/pollution-alerts/history-events", { alerts });
+
+export const checkPollutionAlertNotification = (alertIds) =>
+  api.post("/preferences/pollution-alerts/notification-check", {
+    alert_ids: alertIds,
+  });
+
+export const deletePollutionAlertHistoryEntry = (entryId) =>
+  api.delete(`/preferences/pollution-alerts/history/${entryId}`);
+
+export const clearPollutionAlertHistory = () =>
+  api.delete("/preferences/pollution-alerts/history");
+
+export const migrateLegacyPreferences = (preferences) =>
+  api.post("/preferences/legacy-migration", preferences);
+
+export const getLegacyMigrationState = (accountId) =>
+  api.get("/preferences/legacy-migration-state", {
+    params: { expected_account_id: accountId },
+  });
 
 export const signup = (name, email, password) =>
   api.post("/auth/signup", { name, email, password });

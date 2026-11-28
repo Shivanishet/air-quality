@@ -35,7 +35,11 @@ function HistoricalData() {
       else setLoading(true);
       setError("");
 
-      const response = await getHistory(start || undefined, end || undefined);
+      const response = await getHistory(
+        start || undefined,
+        end || undefined,
+        start && end ? 5000 : 100
+      );
       setHistory(response.data.history || []);
       const timestamps = (response.data.history || [])
         .map((item) => item.timestamp)

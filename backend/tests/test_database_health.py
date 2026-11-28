@@ -1,6 +1,8 @@
 import unittest
 from unittest.mock import MagicMock, patch
 
+import pandas as pd
+
 from app import app
 from database.connection import check_database_connection, get_mongo_client
 
@@ -34,6 +36,56 @@ class DatabaseHealthTest(unittest.TestCase):
             {"status": "unavailable", "database": "disconnected"},
         )
         self.assertNotIn(b"MONGO_URI", response.data)
+
+    def test_api_data_routes_require_a_session(self):
+        response = self.client.get("/api/current")
+
+        self.assertEqual(response.status_code, 401)
+
+    def test_cors_preflight_is_not_blocked_by_session_guard(self):
+        response = self.client.options("/api/health-risk")
+
+        self.assertNotEqual(response.status_code, 401)
+
+    def test_trends_without_matching_observations_returns_empty_structure(self):
+        with self.client.session_transaction() as browser_session:
+            browser_session["user_id"] = "test-user"
+
+        dataset = pd.DataFrame(
+            [
+                {
+                    "time": pd.Timestamp("2026-11-02 12:00:00"),
+                    "us_aqi": 60,
+                    "pm2_5": 12,
+                    "pm10": 18,
+                    "carbon_monoxide": 200,
+                    "nitrogen_dioxide": 4,
+                    "sulphur_dioxide": 3,
+                    "ozone": 40,
+                }
+            ]
+        )
+        with patch("app.history_data", dataset):
+            response = self.client.get(
+                "/api/trends?start_date=2026-11-03&end_date=2026-11-04"
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["start_date"], "2026-11-03")
+        self.assertEqual(response.json["end_date"], "2026-11-04")
+        self.assertIsNone(response.json["summary"])
+        self.assertEqual(response.json["daily_trends"], [])
+        self.assertEqual(
+            response.json["pollutant_averages"],
+            {
+                "pm2_5": None,
+                "pm10": None,
+                "carbon_monoxide": None,
+                "nitrogen_dioxide": None,
+                "sulphur_dioxide": None,
+                "ozone": None,
+            },
+        )
 
 
 class DatabaseConnectionTest(unittest.TestCase):

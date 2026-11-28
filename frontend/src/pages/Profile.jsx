@@ -7,7 +7,7 @@ function Profile() {
     <div>
       <PageHeader
         title="Profile and settings"
-        description="Your health profile is stored in this browser and used by recommendations, the activity planner, and pollution alerts."
+        description="Your health profile is saved to your account and used by recommendations, the activity planner, and pollution alerts."
       />
 
       <HealthProfile />

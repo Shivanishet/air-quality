@@ -1,62 +1,17 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { getForecast } from "../services/api";
+import { useUserPreferences } from "../contexts/user-preferences-context";
 
-const PREFERENCES_KEY = "aiguard_activity_preferences";
-const HEALTH_PROFILE_KEY = "aiguardHealthProfile";
-
-// Load saved activity preferences.
-function getSavedPreferences() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(PREFERENCES_KEY));
-
-    const validActivities = [
-      "walking",
-      "running",
-      "cycling",
-      "outdoor_work",
-    ];
-
-    const validDurations = [1, 2, 3];
-
-    return {
-      activity: validActivities.includes(saved?.activity)
-        ? saved.activity
-        : "walking",
-
-      duration: validDurations.includes(Number(saved?.duration))
-        ? Number(saved.duration)
-        : 1,
-    };
-  } catch {
-    return {
-      activity: "walking",
-      duration: 1,
-    };
-  }
-}
-
-// Load saved health profile.
-function getSavedHealthProfile() {
-  const defaults = {
-    age_group: "18_60",
-    respiratory_sensitivity: "none",
-    activity_level: "moderate",
-  };
-
-  try {
-    const saved = JSON.parse(
-      localStorage.getItem(HEALTH_PROFILE_KEY)
-    );
-
-    return {
-      ...defaults,
-      ...saved,
-    };
-  } catch {
-    return defaults;
-  }
-}
+const DEFAULT_ACTIVITY_PREFERENCES = {
+  activity: "walking",
+  duration: 1,
+};
+const DEFAULT_HEALTH_PROFILE = {
+  age_group: "18_60",
+  respiratory_sensitivity: "none",
+  activity_level: "moderate",
+};
 
 // Get AQI category.
 function getAQICategory(aqi) {
@@ -101,64 +56,44 @@ function getPersonalizedGuidance(aqi, conservativeProfile) {
 }
 
 function SmartActivityPlanner() {
-  const [savedPreferences] = useState(getSavedPreferences);
-
-  const [healthProfile, setHealthProfile] = useState(
-    getSavedHealthProfile
+  const {
+    healthProfile: savedHealthProfile,
+    healthProfileLoading,
+    activityPreferences: savedActivityPreferences,
+    activityPreferencesLoading,
+    activityPreferencesError,
+    saveActivityPreferences,
+  } = useUserPreferences();
+  const activityPreferences = savedActivityPreferences ||
+    DEFAULT_ACTIVITY_PREFERENCES;
+  const healthProfile = useMemo(
+    () => ({ ...DEFAULT_HEALTH_PROFILE, ...savedHealthProfile }),
+    [savedHealthProfile]
   );
 
   const [forecast, setForecast] = useState([]);
-
-  const [activity, setActivity] = useState(
-    savedPreferences.activity
-  );
-
-  const [duration, setDuration] = useState(
-    savedPreferences.duration
-  );
-
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [preferenceError, setPreferenceError] = useState("");
+  const [savingPreferences, setSavingPreferences] = useState(false);
 
-  // Listen for health profile updates.
-  useEffect(() => {
-    const updateHealthProfile = () => {
-      setHealthProfile(getSavedHealthProfile());
-    };
+  const activity = activityPreferences.activity;
+  const duration = activityPreferences.duration;
 
-    window.addEventListener(
-      "healthProfileUpdated",
-      updateHealthProfile
-    );
-
-    window.addEventListener(
-      "storage",
-      updateHealthProfile
-    );
-
-    return () => {
-      window.removeEventListener(
-        "healthProfileUpdated",
-        updateHealthProfile
+  const updateActivityPreferences = async (preferences) => {
+    setSavingPreferences(true);
+    setPreferenceError("");
+    try {
+      await saveActivityPreferences(preferences);
+    } catch (requestError) {
+      setPreferenceError(
+        requestError.response?.data?.error ||
+          "Unable to save your activity preferences. Please try again."
       );
-
-      window.removeEventListener(
-        "storage",
-        updateHealthProfile
-      );
-    };
-  }, []);
-
-  // Save activity preferences automatically.
-  useEffect(() => {
-    localStorage.setItem(
-      PREFERENCES_KEY,
-      JSON.stringify({
-        activity,
-        duration,
-      })
-    );
-  }, [activity, duration]);
+    } finally {
+      setSavingPreferences(false);
+    }
+  };
 
   // Fetch AQI forecast.
   useEffect(() => {
@@ -287,7 +222,7 @@ function SmartActivityPlanner() {
     preferredAQIThreshold,
   ]);
 
-  if (loading) {
+  if (loading || healthProfileLoading || activityPreferencesLoading) {
     return <p>Loading activity planner...</p>;
   }
 
@@ -318,9 +253,11 @@ function SmartActivityPlanner() {
           <select
             id="planner-activity"
             value={activity}
-            onChange={(e) =>
-              setActivity(e.target.value)
-            }
+            disabled={savingPreferences}
+            onChange={(e) => updateActivityPreferences({
+              activity: e.target.value,
+              duration,
+            })}
           >
             <option value="walking">Walking</option>
             <option value="running">Running</option>
@@ -339,9 +276,11 @@ function SmartActivityPlanner() {
           <select
             id="planner-duration"
             value={duration}
-            onChange={(e) =>
-              setDuration(Number(e.target.value))
-            }
+            disabled={savingPreferences}
+            onChange={(e) => updateActivityPreferences({
+              activity,
+              duration: Number(e.target.value),
+            })}
           >
             <option value={1}>1 hour</option>
             <option value={2}>2 hours</option>
@@ -370,8 +309,15 @@ function SmartActivityPlanner() {
       </div>
 
       <p className="planner-note">
-        Preferences are saved automatically.
+        {savingPreferences
+          ? "Saving your preferences..."
+          : "Preferences are saved automatically to your account."}
       </p>
+      {(activityPreferencesError || preferenceError) && (
+        <p className="error-message" role="alert">
+          {preferenceError || activityPreferencesError}
+        </p>
+      )}
 
       {/* Recommended slots */}
       <h4>Personalized recommended time slots</h4>

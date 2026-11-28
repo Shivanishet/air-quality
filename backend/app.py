@@ -1,16 +1,17 @@
 
 from flask import Flask, jsonify, request, session
+from flask_cors import CORS
 import pandas as pd
 import numpy as np
 import joblib
 import requests
 import os
-import secrets
 from datetime import timedelta
 from pathlib import Path
 
-from auth import auth_blueprint, initialize_auth_db
+from auth import auth_blueprint
 from database.connection import check_database_connection
+from user_preferences import user_preferences_blueprint
 from rag.answer import generate_answer
 from exposure.calculator import calculate_exposure
 from exposure.health_risk import assess_health_risk
@@ -25,29 +26,52 @@ app = Flask(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent
 
-session_secret = os.environ.get("AIGUARD_SESSION_SECRET")
-if not session_secret and os.environ.get("FLASK_ENV") == "production":
-    raise RuntimeError("AIGUARD_SESSION_SECRET must be set in production.")
+session_secret = os.environ.get("SECRET_KEY", "").strip()
+if not session_secret:
+    raise RuntimeError("SECRET_KEY must be configured in backend/.env.")
 
-app.secret_key = session_secret or secrets.token_hex(32)
+frontend_origin = os.environ.get("FRONTEND_ORIGIN", "").strip()
+cookie_same_site = os.environ.get(
+    "SESSION_COOKIE_SAMESITE",
+    "None" if frontend_origin else "Lax",
+).strip()
+cookie_secure = os.environ.get(
+    "AIGUARD_COOKIE_SECURE",
+    "true"
+    if os.environ.get("FLASK_ENV") == "production"
+    or cookie_same_site.lower() == "none"
+    else "false",
+).lower() == "true"
+if cookie_same_site.lower() not in {"lax", "strict", "none"}:
+    raise RuntimeError("SESSION_COOKIE_SAMESITE must be Lax, Strict, or None.")
+if cookie_same_site.lower() == "none" and not cookie_secure:
+    raise RuntimeError("SameSite=None session cookies require Secure.")
+
+app.secret_key = session_secret
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=14)
 app.config["SESSION_COOKIE_HTTPONLY"] = True
-app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SESSION_COOKIE_SECURE"] = (
-    os.environ.get("AIGUARD_COOKIE_SECURE", "").lower() == "true"
-)
-app.config["AUTH_DATABASE_PATH"] = str(BASE_DIR / "data" / "users.sqlite3")
-initialize_auth_db(app.config["AUTH_DATABASE_PATH"])
+app.config["SESSION_COOKIE_SAMESITE"] = cookie_same_site
+app.config["SESSION_COOKIE_SECURE"] = cookie_secure
+
+if frontend_origin:
+    CORS(
+        app,
+        resources={r"/api/*": {"origins": [frontend_origin]}},
+        supports_credentials=True,
+    )
+
 app.register_blueprint(auth_blueprint)
+app.register_blueprint(user_preferences_blueprint)
 
 
 @app.before_request
 def require_signed_in_user():
     if (
         request.path.startswith("/api/")
+        and request.method != "OPTIONS"
         and request.path not in {"/api/health", "/api/database/health"}
         and request.blueprint != "auth"
-        and not session.get("user")
+        and not session.get("user_id")
     ):
         return jsonify({"error": "Please sign in to continue."}), 401
 
@@ -1052,8 +1076,16 @@ def pollution_trends():
 
         if filtered.empty:
             return jsonify({
-                "error": "No AQI data available for the selected period."
-            }), 404
+                "city": "Bengaluru",
+                "data_source": "Historical Open-Meteo dataset",
+                "start_date": start_date,
+                "end_date": end_date,
+                "summary": None,
+                "pollutant_averages": {
+                    pollutant: None for pollutant in POLLUTANTS
+                },
+                "daily_trends": [],
+            })
 
         # Calculate daily AQI statistics
         filtered["date"] = filtered["time"].dt.strftime("%Y-%m-%d")

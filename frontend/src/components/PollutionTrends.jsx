@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { getPollutionTrends } from "../services/api";
 import LineSeriesChart from "./ui/LineSeriesChart";
 import ValueBarChart from "./ui/ValueBarChart";
+import EmptyState from "./ui/EmptyState";
 
 function PollutionTrends() {
   const [trends, setTrends] = useState(null);
@@ -71,6 +72,8 @@ function PollutionTrends() {
     : [];
 
   const summary = trends?.summary;
+  const hasHistoricalObservations =
+    (trends?.daily_trends?.length || 0) > 0;
 
   return (
     <section className="pollution-trends-section">
@@ -115,7 +118,11 @@ function PollutionTrends() {
         </p>
       )}
 
-      {!loading && trends && summary && (
+      {!loading && !error && trends && !hasHistoricalObservations && (
+        <EmptyState message="No historical AQI observations exist for the selected date range." />
+      )}
+
+      {!loading && hasHistoricalObservations && summary && (
         <>
           <div className="trend-summary-grid">
             <div className="trend-summary-card">

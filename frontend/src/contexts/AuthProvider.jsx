@@ -19,10 +19,15 @@ export function AuthProvider({ children }) {
         if (active) setUser(response.data.user);
       })
       .catch((error) => {
-        if (error.response?.status !== 401) {
-          console.error("Could not check the sign-in session:", error);
-          if (active) setSessionError("Could not connect to the account service.");
+        if (error.response?.status === 401) {
+          if (active) {
+            setUser(null);
+            setSessionError("");
+          }
+          return;
         }
+        console.error("Could not check the sign-in session:", error);
+        if (active) setSessionError("Could not connect to the account service.");
       })
       .finally(() => {
         if (active) setLoading(false);

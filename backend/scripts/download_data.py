@@ -30,14 +30,25 @@ hourly_variables = [
     "european_aqi"
 ]
 
-# Download data in yearly chunks
+# Download data in yearly chunks through the latest completed local day.
+latest_available_date = (
+    pd.Timestamp.now(tz="Asia/Kolkata").normalize()
+    - pd.Timedelta(days=1)
+).date()
+
 date_ranges = [
     ("2022-08-01", "2022-12-31"),
     ("2023-01-01", "2023-12-31"),
     ("2024-01-01", "2024-12-31"),
     ("2025-01-01", "2025-12-31"),
-    ("2026-01-01", "2026-11-02")
 ]
+for year in range(2026, latest_available_date.year + 1):
+    year_end = (
+        latest_available_date.isoformat()
+        if year == latest_available_date.year
+        else f"{year}-12-31"
+    )
+    date_ranges.append((f"{year}-01-01", year_end))
 
 for start_date, end_date in date_ranges:
 

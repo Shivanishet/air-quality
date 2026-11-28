@@ -13,6 +13,7 @@ secrets/
 # Python
 backend/venv/
 data/users.sqlite3
+data/users.sqlite3.pre-mongodb.bak
 __pycache__/
 *.pyc
 

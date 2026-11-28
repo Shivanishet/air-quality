@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { getCurrentAQI } from "../services/api";
+import { useUserPreferences } from "../contexts/user-preferences-context";
 
 const POLL_INTERVAL_MS = 15 * 60 * 1000;
-const NOTIFIED_SIGNATURE_KEY = "aiguardLastNotifiedSignature";
 
 const POLLUTANT_THRESHOLDS = [
   { key: "pm2_5", name: "Fine particles (PM2.5)", threshold: 15 },
@@ -27,7 +27,7 @@ function getActiveAlerts(data) {
             ? "unhealthy"
             : "unhealthy for sensitive groups";
     alerts.push({
-      id: `aqi-${level}`,
+      id: `aqi-${level.replace(/\s+/g, "-")}`,
       message: `AQI is ${aqi.toFixed(0)} (${level}).`,
     });
   }
@@ -43,12 +43,25 @@ function getActiveAlerts(data) {
 }
 
 function AQINotificationMonitor() {
+  const {
+    isAuthenticated,
+    alertsEnabled,
+    alertsLoading,
+    checkPollutionAlertNotification,
+  } = useUserPreferences();
+
   useEffect(() => {
     let active = true;
     let requestPending = false;
 
     const checkAirQuality = async () => {
-      if (requestPending || !active) return;
+      if (
+        requestPending ||
+        !active ||
+        !isAuthenticated ||
+        alertsLoading ||
+        !alertsEnabled
+      ) return;
       requestPending = true;
 
       try {
@@ -56,26 +69,26 @@ function AQINotificationMonitor() {
         if (!active) return;
 
         const alerts = getActiveAlerts(response.data);
+        const browserNotificationsAvailable =
+          "Notification" in window &&
+          Notification.permission === "granted";
+        if (alerts.length > 0 && !browserNotificationsAvailable) {
+          return;
+        }
+
+        const result = await checkPollutionAlertNotification(
+          alerts.map((item) => item.id)
+        );
+        if (!active || !result || alerts.length === 0) {
+          return;
+        }
+
         const signature = alerts.map((item) => item.id).sort().join("|");
-        if (!signature) {
-          localStorage.removeItem(NOTIFIED_SIGNATURE_KEY);
-          return;
-        }
-
-        if (
-          !("Notification" in window) ||
-          Notification.permission !== "granted" ||
-          localStorage.getItem(NOTIFIED_SIGNATURE_KEY) === signature
-        ) {
-          return;
-        }
-
         const notification = new Notification("AIGuard air quality alert", {
           body: alerts.map((item) => item.message).join(" "),
           tag: `aiguard-${signature}`,
         });
         notification.onclick = () => window.focus();
-        localStorage.setItem(NOTIFIED_SIGNATURE_KEY, signature);
       } catch (error) {
         console.error("Could not check air quality notifications:", error);
       } finally {
@@ -97,7 +110,12 @@ function AQINotificationMonitor() {
       window.removeEventListener("focus", checkWhenVisible);
       document.removeEventListener("visibilitychange", checkWhenVisible);
     };
-  }, []);
+  }, [
+    alertsEnabled,
+    alertsLoading,
+    checkPollutionAlertNotification,
+    isAuthenticated,
+  ]);
 
   return null;
 }

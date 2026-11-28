@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import { calculateHealthRisk } from "../services/api";
+import { useUserPreferences } from "../contexts/user-preferences-context";
 
 const DEFAULT_PROFILE = {
   age_group: "18_60",
@@ -10,16 +11,14 @@ const DEFAULT_PROFILE = {
 };
 
 export default function HealthProfile() {
-  const [profile, setProfile] = useState(() => {
-    try {
-      const saved = localStorage.getItem("aiguardHealthProfile");
-      return saved
-        ? { ...DEFAULT_PROFILE, ...JSON.parse(saved) }
-        : DEFAULT_PROFILE;
-    } catch {
-      return DEFAULT_PROFILE;
-    }
-  });
+  const {
+    healthProfile: savedProfile,
+    healthProfileLoading,
+    healthProfileError,
+    saveHealthProfile,
+  } = useUserPreferences();
+  const [editedProfile, setEditedProfile] = useState(null);
+  const profile = editedProfile || { ...DEFAULT_PROFILE, ...savedProfile };
 
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -28,7 +27,8 @@ export default function HealthProfile() {
   const handleChange = (e) => {
     const { name, value } = e.target;
 
-    setProfile((previous) => ({
+    setEditedProfile((previous) => ({
+      ...(previous || profile),
       ...previous,
       [name]:
         name === "exposure_hours" ? Number(value) : value,
@@ -43,27 +43,23 @@ export default function HealthProfile() {
     setResult(null);
 
     try {
+      await saveHealthProfile(profile);
+      setEditedProfile(null);
       const response = await calculateHealthRisk(profile);
-
-      // Save profile for other dashboard components
-      localStorage.setItem(
-        "aiguardHealthProfile",
-        JSON.stringify(profile)
-      );
-
-      // Notify Smart Activity Planner about the updated profile
-      window.dispatchEvent(new Event("healthProfileUpdated"));
-
       setResult(response.data);
     } catch (err) {
       setError(
         err.response?.data?.error ||
-          "Unable to calculate your health risk. Please try again."
+          "Unable to save your profile or calculate your health risk. Please try again."
       );
     } finally {
       setLoading(false);
     }
   };
+
+  if (healthProfileLoading) {
+    return <p>Loading your saved health profile...</p>;
+  }
 
   const getRiskColor = (level) => {
     switch (level) {
@@ -89,6 +85,12 @@ export default function HealthProfile() {
           based on your health profile and outdoor exposure.
         </p>
       </div>
+
+      {healthProfileError && (
+        <p className="health-error" role="alert">
+          {healthProfileError} You can still update and save your profile.
+        </p>
+      )}
 
       <form onSubmit={handleSubmit} className="health-profile-form">
         <div className="health-form-group">
