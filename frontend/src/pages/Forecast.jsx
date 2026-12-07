@@ -8,31 +8,49 @@ import ErrorState from "../components/ui/ErrorState";
 import EmptyState from "../components/ui/EmptyState";
 import { getForecast } from "../services/api";
 import { getAqiMeta, getForecastActivityGuidance } from "../utils/aqi";
+import { useUserPreferences } from "../contexts/user-preferences-context";
 
 function Forecast() {
   const [forecast, setForecast] = useState([]);
   const [meta, setMeta] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const {
+    selectedLocation,
+    airQualityLocationLoading,
+    healthProfileLoading,
+  } = useUserPreferences();
 
   useEffect(() => {
+    if (airQualityLocationLoading || healthProfileLoading) return undefined;
+    let active = true;
     const load = async () => {
       try {
         setLoading(true);
         setError("");
-        const response = await getForecast();
+        const response = await getForecast(selectedLocation);
+        if (!active) return;
         setForecast(response.data.forecast || []);
         setMeta(response.data);
       } catch (err) {
+        if (!active) return;
         console.error("Forecast error:", err);
         setError("Unable to load the 24-hour AQI forecast.");
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
-    load();
-  }, []);
+    const timer = window.setTimeout(() => { void load(); }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [
+    airQualityLocationLoading,
+    healthProfileLoading,
+    selectedLocation,
+  ]);
 
   const stats = useMemo(() => {
     if (!forecast.length) return null;
@@ -49,11 +67,18 @@ function Forecast() {
   return (
     <div>
       <PageHeader
-        title="AQI forecast"
-        description="See the expected air quality for each hour of the next day. Dashed lines show a lower and upper estimate when the forecast is less certain."
+        title="AQI Forecast"
+        description={`Hourly AQI estimates for ${selectedLocation.name}.`}
       />
-
       <ErrorState message={error} />
+      {meta?.measurement_basis && (
+        <p className="forecast-accuracy-note">
+          {meta.measurement_basis} · Source: {meta.data_source || "Unavailable"} · Updated{" "}
+          {meta?.last_observation
+            ? new Date(meta.last_observation).toLocaleString("en-IN")
+            : "time unavailable"}.
+        </p>
+      )}
 
       {stats && (
         <div className="stat-grid" style={{ marginBottom: 16 }}>
@@ -62,7 +87,6 @@ function Forecast() {
           <StatCard
             label="Hours covered"
             value={meta?.forecast_hours ?? forecast.length}
-            detail={meta?.data_source}
           />
           <StatCard
             label="Latest reading"
@@ -71,7 +95,6 @@ function Forecast() {
                 ? new Date(meta.last_observation).toLocaleTimeString("en-IN")
                 : "--"
             }
-            detail={meta?.data_source}
           />
         </div>
       )}
@@ -83,7 +106,7 @@ function Forecast() {
           <ForecastChart data={forecast} />
 
           <div className="surface-card" style={{ marginTop: 16 }}>
-            <h3 style={{ marginTop: 0 }}>Activity guidance from this forecast</h3>
+            <h2 style={{ marginTop: 0 }}>Activity Guidance From This Forecast</h2>
             <p>
               Based on the highest predicted AQI of{" "}
               <strong>{stats.high.toFixed(1)}</strong>{" "}
@@ -93,41 +116,54 @@ function Forecast() {
           </div>
 
           <div className="surface-card" style={{ marginTop: 16 }}>
-            <h3 style={{ marginTop: 0 }}>Hourly predictions</h3>
-            <table className="hourly-table">
-              <thead>
-                <tr>
-                  <th>Time</th>
-                  <th>Predicted AQI</th>
-                  <th>Category</th>
-                  <th>Lower</th>
-                  <th>Upper</th>
-                </tr>
-              </thead>
-              <tbody>
-                {forecast.map((item) => {
-                  const aqi = Number(item.predicted_us_aqi);
-                  return (
-                    <tr key={item.forecast_time}>
-                      <td>
-                        {new Date(item.forecast_time).toLocaleString("en-IN", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          day: "2-digit",
-                          month: "short",
-                        })}
-                      </td>
-                      <td>{item.predicted_us_aqi}</td>
-                      <td>
-                        <AQIBadge aqi={aqi} category={getAqiMeta(aqi).label} />
-                      </td>
-                      <td>{item.lower_estimate}</td>
-                      <td>{item.upper_estimate}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <h2 style={{ marginTop: 0 }}>Hourly Predictions</h2>
+            <div
+              className="table-responsive"
+              role="region"
+              aria-label="Hourly forecast table"
+              tabIndex={0}
+            >
+              <table className="hourly-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Predicted AQI</th>
+                    <th>Category</th>
+                    <th>Range low</th>
+                    <th>Range high</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {forecast.map((item) => {
+                    const aqi = Number(item.predicted_us_aqi);
+                    return (
+                      <tr key={item.forecast_time}>
+                        <td>
+                          {new Date(item.forecast_time).toLocaleString(
+                            "en-IN",
+                            {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              day: "2-digit",
+                              month: "short",
+                            }
+                          )}
+                        </td>
+                        <td>{item.predicted_us_aqi}</td>
+                        <td>
+                          <AQIBadge
+                            aqi={aqi}
+                            category={getAqiMeta(aqi).label}
+                          />
+                        </td>
+                        <td>{item.lower_estimate}</td>
+                        <td>{item.upper_estimate}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </>
       )}

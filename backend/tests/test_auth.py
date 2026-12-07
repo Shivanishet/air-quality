@@ -146,8 +146,11 @@ class AuthRoutesTest(unittest.TestCase):
             return_value=FakeDatabase(self.users),
         )
         self.database_patcher.start()
+        self.email_patcher = patch("auth.send_email")
+        self.email_patcher.start()
 
     def tearDown(self):
+        self.email_patcher.stop()
         self.database_patcher.stop()
 
     def test_signup_login_me_and_logout(self):

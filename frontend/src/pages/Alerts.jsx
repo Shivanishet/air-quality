@@ -14,10 +14,19 @@ function Alerts() {
   return (
     <div>
       <PageHeader
-        title="Intelligent pollution alerts"
-        description="Active AQI and pollutant alerts, browser notification permission, and local alert history."
+        title="Pollution Alerts"
+        description="Review current air-quality alerts, notification controls, and alert history."
       />
       <ErrorState message={error} />
+      {current?.measurement_basis && (
+        <p className="trend-data-note">
+          {current.measurement_basis} · Source: {current.data_source || "Unavailable"}.
+          {current.timestamp
+            ? ` Updated ${new Date(current.timestamp).toLocaleString("en-IN")}.`
+            : " Update time unavailable."}
+          {current.data_status === "stale" ? " Latest available data is stale." : ""}
+        </p>
+      )}
       <PollutionAlerts
         aqi={current?.us_aqi}
         category={current?.category}

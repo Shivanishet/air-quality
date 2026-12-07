@@ -1,20 +1,30 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { getPollutionTrends } from "../services/api";
+import { getPollutionTrends, getRelevantPollutants } from "../services/api";
 import LineSeriesChart from "./ui/LineSeriesChart";
 import ValueBarChart from "./ui/ValueBarChart";
 import EmptyState from "./ui/EmptyState";
+import { useUserPreferences } from "../contexts/user-preferences-context";
 
 function PollutionTrends() {
   const [trends, setTrends] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [relevantPollutants, setRelevantPollutants] = useState([]);
+  const [relevanceError, setRelevanceError] = useState("");
 
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const requestId = useRef(0);
+  const {
+    selectedLocation,
+    airQualityLocationLoading,
+    healthProfileLoading,
+  } = useUserPreferences();
 
-  const loadTrends = async () => {
+  const loadTrends = useCallback(async () => {
+    const currentRequestId = ++requestId.current;
     if ((startDate && !endDate) || (!startDate && endDate)) {
       setError("Please select both dates.");
       return;
@@ -31,27 +41,52 @@ function PollutionTrends() {
 
       const response = await getPollutionTrends(
         startDate,
-        endDate
+        endDate,
+        selectedLocation
       );
 
-      setTrends(response.data);
+      if (currentRequestId === requestId.current) setTrends(response.data);
     } catch (err) {
+      if (currentRequestId !== requestId.current) return;
       console.error("Pollution trends error:", err);
       setError(
         err.response?.data?.error ||
         "Unable to load pollution trends."
       );
     } finally {
-      setLoading(false);
+      if (currentRequestId === requestId.current) setLoading(false);
     }
-  };
+  }, [endDate, selectedLocation, startDate]);
 
-  /* eslint-disable react-hooks/exhaustive-deps */
   useEffect(() => {
-    const timer = window.setTimeout(loadTrends, 0);
-    return () => window.clearTimeout(timer);
+    if (airQualityLocationLoading || healthProfileLoading) return undefined;
+    const timer = window.setTimeout(() => { void loadTrends(); }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      requestId.current += 1;
+    };
+  }, [
+    airQualityLocationLoading,
+    healthProfileLoading,
+    loadTrends,
+  ]);
+
+  useEffect(() => {
+    let active = true;
+    getRelevantPollutants()
+      .then((response) => {
+        if (active) setRelevantPollutants(response.data.pollutants || []);
+      })
+      .catch((requestError) => {
+        if (!active) return;
+        console.error("Could not load profile-relevant pollutant guidance:", requestError);
+        setRelevanceError(
+          requestError.response?.data?.error ||
+            "Profile-relevant pollutant highlights are unavailable."
+        );
+      });
+    return () => { active = false; };
   }, []);
-  /* eslint-enable react-hooks/exhaustive-deps */
 
   const pollutantLabels = {
     pm2_5: "Fine particulate matter (PM2.5)",
@@ -77,14 +112,12 @@ function PollutionTrends() {
 
   return (
     <section className="pollution-trends-section">
-      <div className="pollution-trends-heading">
-        <div>
-          <h2>Pollution Trend Analysis</h2>
-          <p>
-            Understand historical pollution patterns in Bengaluru.
-          </p>
-        </div>
-      </div>
+      {trends && (
+        <p className="trend-data-note">
+          {trends.data_source}. {trends.measurement_basis}
+          {trends.data_window ? ` ${trends.data_window}` : ""}
+        </p>
+      )}
 
       <div className="trend-date-filter">
         <div>
@@ -151,10 +184,10 @@ function PollutionTrends() {
               <span>Overall Pollution Trend</span>
               <h3>
                 {summary.trend_direction === "increasing"
-                  ? "Pollution is increasing"
+                  ? "Pollution Is Increasing"
                   : summary.trend_direction === "decreasing"
-                  ? "Pollution is decreasing"
-                  : "Pollution is relatively stable"}
+                  ? "Pollution Is Decreasing"
+                  : "Pollution Is Relatively Stable"}
               </h3>
             </div>
 
@@ -185,7 +218,7 @@ function PollutionTrends() {
           </div>
 
           <div className="chart-card pollution-trend-chart">
-            <h3>Daily AQI Trend</h3>
+            <h2>Daily AQI Trend</h2>
             <LineSeriesChart
               data={trends.daily_trends}
               xKey="date"
@@ -197,9 +230,21 @@ function PollutionTrends() {
               }
               ariaLabel="Daily average, maximum, and minimum AQI trend"
               series={[
-                { dataKey: "average_aqi", name: "Average AQI", color: "#16A34A" },
-                { dataKey: "maximum_aqi", name: "Maximum AQI", color: "#dc2626" },
-                { dataKey: "minimum_aqi", name: "Minimum AQI", color: "#0F766E" },
+                {
+                  dataKey: "average_aqi",
+                  name: "Average AQI",
+                  color: "var(--trend-series-average)",
+                },
+                {
+                  dataKey: "maximum_aqi",
+                  name: "Maximum AQI",
+                  color: "var(--trend-series-maximum)",
+                },
+                {
+                  dataKey: "minimum_aqi",
+                  name: "Minimum AQI",
+                  color: "var(--trend-series-minimum)",
+                },
               ]}
             />
           </div>
@@ -207,11 +252,25 @@ function PollutionTrends() {
           {/* AVERAGE POLLUTANT CONCENTRATIONS */}
 
           <div className="chart-card pollutant-trend-chart">
-            <h3>Average Pollutant Concentrations</h3>
+            <h2>Average Pollutant Concentrations</h2>
 
-            <p className="pollutant-chart-description">
-              Average concentration of each pollutant during the selected period.
-            </p>
+            <details className="pollutant-chart-details">
+              <summary>How to read these averages</summary>
+              <p className="pollutant-chart-description">
+                These are period averages. Severity labels are omitted because
+                pollutant-specific averaging periods are unavailable.
+              </p>
+              {relevantPollutants.length > 0 && (
+                <p className="pollutant-chart-description">
+                  Profile-relevant pollutants:{" "}
+                  {relevantPollutants.map((key) => pollutantLabels[key] || key).join(", ")}.
+                  This does not predict an individual response.
+                </p>
+              )}
+            </details>
+            {relevanceError && (
+              <p className="error-message" role="alert">{relevanceError}</p>
+            )}
 
             {pollutantData.length > 0 ? (
               <ValueBarChart
@@ -228,9 +287,7 @@ function PollutionTrends() {
           </div>
 
           <p className="trend-data-note">
-            Based on {summary.total_readings.toLocaleString()} historical
-            AQI readings across {summary.total_days} days.
-            Pollutant concentrations are average values for the selected period.
+            Covers {summary.total_days} days; pollutant values are period averages.
           </p>
         </>
       )}

@@ -90,7 +90,7 @@ function LegacyPreferencesMigration() {
     <aside className="legacy-preferences-migration">
       {pendingKeys.length > 0 && (
         <>
-          <h2>Legacy browser preferences found</h2>
+          <h2>Legacy Browser Preferences Found</h2>
           <p>
             These saved values are not linked to an account. Migrate them to
             the currently signed-in account, {user.name}, only if they belong

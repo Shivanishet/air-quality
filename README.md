@@ -15,7 +15,8 @@ Air-quality information is often fragmented across technical sources and is diff
 - Exposure and health-risk calculations
 - Smart activity planning and pollution simulation
 - City search, location weather, pollution hotspots, and route estimates
-- Pollution alerts with browser notifications and account-specific history
+- Pollution alerts with browser notifications, saved history, and opt-in
+  background email monitoring with configurable AQI/pollutant thresholds
 - RAG-assisted AI assistant using ChromaDB, Gemini embeddings, and Groq
 - Session-based authentication and MongoDB-backed user preferences
 
@@ -105,6 +106,25 @@ python app.py
 
 The current local development entry point uses `127.0.0.1:5001`. In production, a separate WSGI deployment should replace the Flask development server; Stage 5 production preparation has not been implemented.
 
+Automatic pollution monitoring is a separate, always-on process. It evaluates
+enabled in-app and email channels independently. Start it in a second backend
+terminal during development:
+
+```powershell
+cd backend
+./venv/Scripts/Activate.ps1
+python -m services.pollution_alert_worker
+```
+
+In production, deploy this command as a persistent worker service alongside
+the Flask API. The worker polls every 900 seconds by default; configure
+`POLLUTION_ALERT_POLL_INTERVAL_SECONDS` (60-86400). It uses the same MongoDB,
+`RESEND_API_KEY`, and `MAIL_FROM` settings as the backend. `FRONTEND_BASE_URL`
+must point to the deployed HTTPS frontend so emails can link back to its alert
+page. Email delivery is deferred between 22:00 and 07:00 in each saved
+monitoring location's timezone; in-app alert history remains immediately
+available. Running Flask by itself does not run background email monitoring.
+
 ### Frontend setup
 
 ```powershell
@@ -125,7 +145,9 @@ Set `MONGO_URI` to a MongoDB Atlas connection string and `MONGO_DB_NAME` to the 
 - A unique normalized-email index in `users`
 - A unique `user_id` index in `user_preferences`
 
-MongoDB credentials must remain in environment variables and must never be committed.
+The worker creates `pollution_alert_email_events`, `pollution_alert_notifications`,
+`worker_leases`, and `worker_status` collections as needed. MongoDB credentials
+must remain in environment variables and must never be committed.
 
 ## Environment variables
 
@@ -141,6 +163,10 @@ MongoDB credentials must remain in environment variables and must never be commi
 | `FRONTEND_ORIGIN` | Exact allowed browser origin for credentialed CORS |
 | `SESSION_COOKIE_SAMESITE` | Session cookie SameSite value |
 | `AIGUARD_COOKIE_SECURE` | Whether the session cookie uses Secure |
+| `RESEND_API_KEY` | Existing Resend API key for verification and alert email |
+| `MAIL_FROM` | Existing verified Resend sender address |
+| `FRONTEND_BASE_URL` | Frontend origin used in email links (HTTPS in production) |
+| `POLLUTION_ALERT_POLL_INTERVAL_SECONDS` | Independent worker polling interval (default 900) |
 
 `backend/rag/config.py` currently requires both Gemini and Groq keys during backend startup.
 
@@ -168,7 +194,11 @@ The latest local verification results are summarized in [docs/testing.md](docs/t
 
 ## Deployment
 
-Deployment should remain manual until Stage 5 is approved. The recommended future architecture is a static React deployment plus a separately hosted Flask service and MongoDB Atlas.
+Deployment should remain manual until Stage 5 is approved. The recommended
+architecture is a static React deployment, a separately hosted Flask service,
+MongoDB Atlas, and a persistent worker service running
+`python -m services.pollution_alert_worker`. The worker must be configured and
+kept alive by the hosting platform; it is not started by Flask.
 
 Do not commit `.env`, credentials, or private keys. Configure environment variables through the hosting platform. Full Stage 5 deployment instructions and rollback procedures are outside the implemented scope.
 

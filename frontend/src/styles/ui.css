@@ -18,9 +18,9 @@
 .page-header p {
   margin: 0;
   color: var(--text-muted);
-  font-size: 14px;
-  max-width: 640px;
-  line-height: 1.65;
+  font-size: var(--font-size-reading);
+  max-width: 64ch;
+  line-height: 1.55;
 }
 
 .aqi-badge {
@@ -28,7 +28,7 @@
   align-items: center;
   padding: 5px 11px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -69,7 +69,7 @@
 
 .stat-card span {
   display: block;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-muted);
   margin-bottom: 8px;
 }
@@ -83,7 +83,7 @@
   display: block;
   margin-top: 6px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .chart-panel {
@@ -158,7 +158,7 @@
 
 .btn-secondary {
   background: var(--primary-light);
-  color: var(--primary-dark);
+  color: var(--primary);
   border-color: var(--primary-border);
 }
 
@@ -184,7 +184,6 @@
   border-radius: var(--radius);
   text-decoration: none;
   color: inherit;
-  min-height: 148px;
 }
 
 .feature-card:hover {
@@ -197,7 +196,7 @@
   height: 38px;
   border-radius: 12px;
   background: var(--primary-light);
-  color: var(--primary-dark);
+  color: var(--primary);
   display: grid;
   place-items: center;
 }
@@ -210,14 +209,14 @@
 .feature-card p {
   margin: 0;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
   flex: 1;
 }
 
 .feature-card span {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--teal);
+  color: var(--primary);
 }
 
 .dash-hero {
@@ -293,20 +292,11 @@
   padding: 8px 0 0;
 }
 
-.recommendations-section .section-heading h2,
-.health-profile-header h2,
-.pollution-trends-heading h2,
-.location-search > h2,
-.planner-section > h3,
-.simulator-section > h3 {
-  display: none;
-}
-
 .meta-row {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 20px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-muted);
   margin-top: 8px;
 }
@@ -314,7 +304,21 @@
 .hourly-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 14px;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
+.table-responsive .hourly-table {
+  min-width: 580px;
+}
+
+.table-responsive:focus-visible {
+  border-radius: var(--radius-sm);
 }
 
 .hourly-table th,
@@ -346,9 +350,10 @@
   padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid var(--border);
-  background: #fff;
+  background: var(--card);
+  color: var(--text);
   cursor: pointer;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .chat-suggestions svg {
@@ -358,7 +363,7 @@
 .chat-suggestions-description {
   margin-top: 0;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .chat-thread {
@@ -423,12 +428,12 @@
   padding: 14px;
   border-radius: 12px;
   border: 1px solid var(--border);
-  background: #f8faf9;
+  background: var(--bg);
 }
 
 .compare-item h4 {
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-muted);
   font-weight: 600;
 }

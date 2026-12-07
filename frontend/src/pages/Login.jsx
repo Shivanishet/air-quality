@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/useAuth";
 import AuthShell from "../components/AuthShell";
 
 function Login() {
   const { login, loading, sessionError, user } = useAuth();
-  const location = useLocation();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,7 +19,7 @@ function Login() {
     setError("");
     try {
       await login(email, password);
-      navigate(location.state?.from?.pathname || "/dashboard", { replace: true });
+      navigate("/dashboard", { replace: true });
     } catch (requestError) {
       setError(
         requestError.response?.data?.error ||
@@ -33,9 +32,14 @@ function Login() {
 
   return (
     <AuthShell
-      heading="Welcome back"
+      heading="Welcome Back"
       intro="Sign in to see your air quality dashboard and saved health settings."
-      footer={<>New to AIGuard? <Link to="/signup">Create an account</Link></>}
+      footer={
+        <>
+          New to AIGuard? <Link to="/signup">Create an account</Link>
+          <Link className="auth-intro-link" to="/intro">Explore the introduction</Link>
+        </>
+      }
     >
       {(error || sessionError) && (
         <p className="auth-error" role="alert">{error || sessionError}</p>
@@ -64,6 +68,9 @@ function Login() {
             placeholder="Enter your password"
             required
           />
+          <span className="auth-forgot-password">
+            <Link to="/forgot-password">Forgot Password?</Link>
+          </span>
         </label>
         <button type="submit" className="auth-submit" disabled={submitting}>
           {submitting ? "Signing in..." : "Sign in"}

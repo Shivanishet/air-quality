@@ -41,7 +41,7 @@ function ForecastChart({ data = [], compact = false }) {
 
           {!compact && (
             <div className="forecast-spread-list">
-            <h4>Example hourly estimates</h4>
+            <h4>Example Hourly Estimates</h4>
 
             {chartData.slice(0, 5).map((item, index) => (
               <div className="forecast-spread-row" key={index}>

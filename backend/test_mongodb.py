@@ -1,34 +1,21 @@
 
-import os
-from dotenv import load_dotenv
 from pymongo import MongoClient
+from pymongo.errors import PyMongoError
 
-# Load environment variables from backend/.env
-load_dotenv()
+from database.connection import get_mongo_configuration
 
-MONGO_URI = os.getenv("MONGO_URI")
-DB_NAME = os.getenv("MONGO_DB_NAME", "aiguard_db")
-
-if not MONGO_URI:
-    print("ERROR: MONGO_URI not found in .env")
-    raise SystemExit(1)
-
-client = MongoClient(
-    MONGO_URI,
-    serverSelectionTimeoutMS=5000
-)
-
+mongo_uri, database_name = get_mongo_configuration()
+client = MongoClient(mongo_uri, serverSelectionTimeoutMS=5000)
 try:
-    # Test MongoDB connectivity
-    client.admin.command("ping")
+    client[database_name].command("ping")
 
     print("SUCCESS: MongoDB connected!")
-    print("Database:", DB_NAME)
+    print("Database:", database_name)
 
-except Exception as error:
+except (PyMongoError, RuntimeError) as error:
     print("FAILED: MongoDB connection unsuccessful.")
     print("Error type:", type(error).__name__)
-    print("Details:", str(error))
+    raise SystemExit(1) from None
 
 finally:
     client.close()

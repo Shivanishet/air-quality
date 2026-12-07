@@ -16,11 +16,10 @@ function AuthShell({ children, heading, intro, footer }) {
           </Link>
 
           <div className="auth-copy">
-            <p className="auth-eyebrow">BENGALURU AIR QUALITY</p>
+            <p className="auth-eyebrow">Air Quality, Made Personal</p>
             <h1>Know the air. Make a healthier plan.</h1>
             <p>
-              Follow local air quality, see what may change next, and get
-              practical guidance in plain language.
+              Explore local estimates, forecasts, and practical health guidance.
             </p>
           </div>
 
@@ -33,7 +32,7 @@ function AuthShell({ children, heading, intro, footer }) {
               <span className="auth-air-icon"><Wind size={19} /></span>
               <span className="auth-air-caption">AIR QUALITY GUIDE</span>
               <strong>Clearer choices</strong>
-              <span className="auth-air-caption">Live readings · Local guidance</span>
+              <span className="auth-air-caption">Current estimates · Local guidance</span>
               <div className="auth-air-bars">
                 <i /><i /><i /><i /><i /><i /><i /><i /><i /><i />
               </div>
@@ -42,8 +41,8 @@ function AuthShell({ children, heading, intro, footer }) {
 
           <div className="auth-points">
             <span><ShieldCheck size={16} /> Private sign-in</span>
-            <span>Live readings</span>
-            <span>Health-friendly tips</span>
+            <span>Location-based estimates</span>
+            <span>Health-aware guidance</span>
           </div>
         </section>
 
@@ -63,9 +62,6 @@ function AuthShell({ children, heading, intro, footer }) {
             <p className="auth-form-intro">{intro}</p>
             {children}
             <div className="auth-footer">{footer}</div>
-            <p className="auth-security-note">
-              Your password is protected and never shown in your profile.
-            </p>
           </div>
         </section>
       </div>

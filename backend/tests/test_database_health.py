@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 import pandas as pd
 
 from app import app
-from database.connection import check_database_connection, get_mongo_client
+from database.connection import check_database_connection, clear_mongo_client_cache
 
 
 class DatabaseHealthTest(unittest.TestCase):
@@ -146,13 +146,14 @@ class DatabaseHealthTest(unittest.TestCase):
 
 class DatabaseConnectionTest(unittest.TestCase):
     def tearDown(self):
-        get_mongo_client.cache_clear()
+        clear_mongo_client_cache()
 
     @patch.dict(
         "os.environ",
         {
             "MONGO_URI": "mongodb://example.invalid",
             "MONGO_DB_NAME": "aiguard_db",
+            "MONGODB_TEST_MODE": "false",
         },
     )
     @patch("database.connection.MongoClient")
@@ -160,7 +161,7 @@ class DatabaseConnectionTest(unittest.TestCase):
         database = MagicMock()
         mongo_client.return_value.__getitem__.return_value = database
 
-        get_mongo_client.cache_clear()
+        clear_mongo_client_cache()
         check_database_connection()
 
         mongo_client.assert_called_once_with(

@@ -5,8 +5,8 @@ function PollutionTrendsPage() {
   return (
     <div>
       <PageHeader
-        title="Pollution trend analysis"
-        description="Analyze historical AQI trends and average pollutant concentrations, including PM2.5 and PM10, across a selected date range."
+        title="Pollution Trends"
+        description="Compare historical AQI and pollutant trends over a selected period."
       />
       <PollutionTrends />
     </div>

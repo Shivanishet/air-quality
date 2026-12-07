@@ -39,7 +39,7 @@ function Signup() {
 
   return (
     <AuthShell
-      heading="Create your account"
+      heading="Create Your Account"
       intro="Use your email to save your profile and get a more personal air quality experience."
       footer={<>Already have an account? <Link to="/login">Sign in</Link></>}
     >

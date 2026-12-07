@@ -16,6 +16,7 @@ flowchart TB
         AuthAPI[Authentication blueprint]
         PreferencesAPI[User preferences blueprint]
         AQIAPI[AQI and health routes]
+        AlertWorker[Independent pollution alert worker]
         RAG[RAG answer pipeline]
         Exposure[Exposure and health-risk modules]
     end
@@ -23,6 +24,7 @@ flowchart TB
     subgraph Data and Services
         Mongo[(MongoDB Atlas)]
         OpenMeteo[Open-Meteo]
+        Resend[Resend email API]
         OSRM[OpenStreetMap via OSRM]
         Model[Extra Trees joblib model]
         Chroma[(Persistent ChromaDB)]
@@ -37,6 +39,9 @@ flowchart TB
     Flask --> AuthAPI
     Flask --> PreferencesAPI
     Flask --> AQIAPI
+    AlertWorker --> Mongo
+    AlertWorker --> OpenMeteo
+    AlertWorker --> Resend
     Flask --> RAG
     Flask --> Exposure
     AuthAPI --> Mongo
@@ -61,11 +66,18 @@ The frontend organizes functionality into pages and reusable components. Shared 
 
 The authentication blueprint is in `backend/auth.py`. The account-preference blueprint is in `backend/user_preferences.py`. MongoDB access is centralized in `backend/database/connection.py`.
 
+The standalone `backend/services/pollution_alert_worker.py` is started as a
+separate always-on process. It checks enabled and verified account alert
+settings on a configurable interval, obtains current AQI/pollutant data from
+Open-Meteo, and sends threshold-crossing email through the shared Resend
+service. A MongoDB lease serializes cycles across worker replicas.
+
 ## External integrations
 
 - Open-Meteo provides geocoding, live air quality, forecast weather, and location conditions.
 - OSRM route estimation is used for route distance and duration calculations.
 - MongoDB Atlas stores accounts and account-specific preferences.
+- Resend delivers verification and opted-in pollution alert emails.
 - Gemini creates RAG query embeddings.
 - ChromaDB stores retrieved knowledge documents.
 - Groq generates final assistant responses.

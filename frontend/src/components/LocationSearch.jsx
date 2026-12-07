@@ -7,7 +7,7 @@ import {
 
 import PollutionHotspots from "./PollutionHotspots";
 
-export default function LocationSearch() {
+export default function LocationSearch({ searchLocation }) {
   const [query, setQuery] = useState("");
   const [cities, setCities] = useState([]);
   const [selectedCities, setSelectedCities] = useState([]);
@@ -26,7 +26,7 @@ export default function LocationSearch() {
     setCities([]);
 
     try {
-      const response = await searchCities(query.trim());
+      const response = await searchCities(query.trim(), searchLocation);
 
       setCities(response.data.cities || []);
 
@@ -35,7 +35,9 @@ export default function LocationSearch() {
       }
     } catch (err) {
       setError(
-        err.response?.data?.error || "Unable to search cities."
+        err.response?.data?.details ||
+          err.response?.data?.error ||
+          "Unable to search places."
       );
     } finally {
       setSearchLoading(false);
@@ -126,10 +128,10 @@ export default function LocationSearch() {
 
   return (
     <section className="location-search">
-      <h2>Compare locations</h2>
+      <h2>Compare Locations</h2>
 
       <p>
-        Search and compare live air quality across up to 5 cities.
+        Search and compare AQI estimates across up to 5 places.
       </p>
 
       {/* CITY SEARCH */}
@@ -139,7 +141,7 @@ export default function LocationSearch() {
       >
         <input
           type="text"
-          placeholder="Enter city name (e.g. Mumbai)"
+          placeholder="Search a locality or city"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -150,7 +152,7 @@ export default function LocationSearch() {
       </form>
 
       {error && (
-        <p className="location-error">{error}</p>
+        <p className="location-error" role="alert">{error}</p>
       )}
 
       {/* SEARCH RESULTS */}
@@ -170,8 +172,14 @@ export default function LocationSearch() {
                 <strong>{city.name}</strong>
 
                 <small>
-                  {city.admin1 ? `${city.admin1}, ` : ""}
-                  {city.country}
+                  {[
+                    city.locality,
+                    city.district,
+                    city.city,
+                    city.admin1,
+                    city.country,
+                  ].filter((part, index, parts) => part && parts.indexOf(part) === index)
+                    .join(", ")}
                 </small>
               </span>
 
@@ -191,7 +199,7 @@ export default function LocationSearch() {
       {selectedCities.length > 0 && (
         <div className="city-comparison">
           <div className="comparison-heading">
-            <h3>City AQI Comparison</h3>
+            <h3>Air Quality Comparison</h3>
 
             <button
               type="button"
@@ -236,15 +244,20 @@ export default function LocationSearch() {
 
                 <div className="location-pollutants">
                   {Object.entries(item.data.pollutants || {}).map(
-                    ([name, value]) => (
-                      <div key={name}>
-                        <span>
-                          {name.replaceAll("_", " ").toUpperCase()}
-                        </span>
-
-                        <strong>{value}</strong>
-                      </div>
-                    )
+                    ([name, value]) => {
+                      const assessment = item.data.pollutant_assessments?.[name];
+                      return (
+                        <div key={name}>
+                          <span>
+                            {assessment?.name || name.replaceAll("_", " ").toUpperCase()}
+                          </span>
+                          <strong>{value} {assessment?.unit || "µg/m³"}</strong>
+                          {assessment?.level && (
+                            <small>{assessment.level}</small>
+                          )}
+                        </div>
+                      );
+                    }
                   )}
                 </div>
 
@@ -259,7 +272,7 @@ export default function LocationSearch() {
           </div>
 
           <p className="comparison-count">
-            Comparing {selectedCities.length} of 5 cities
+            Comparing {selectedCities.length} of 5 places
           </p>
 
           {/* POLLUTION HOTSPOT DETECTION */}

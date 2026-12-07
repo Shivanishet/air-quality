@@ -1,0 +1,116 @@
+metadata:
+  generated: "2026-12-02"
+  source_spec: "User request (no standalone spec.md)"
+  target_plan: ".github/modernize/health-aware-context/plan.md"
+summary:
+  total_requirements: 6
+  covered_requirements: 6
+  missing_requirements: 0
+  coverage_percentage: 100.0
+requirements:
+  - req_id: "REQ-001"
+    req_description: "Preserve optional expanded profile persistence, retrieval, privacy, and legacy compatibility."
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2"
+      phase_name: "Profile contract foundation"
+      items:
+        - item_id: "2.1"
+          description: "Verify profile persistence and compatibility"
+    notes: "Existing dirty-tree implementation is treated as baseline and only gaps are changed."
+  - req_id: "REQ-002"
+    req_description: "Make recommendations materially profile/lifestyle aware and align policy."
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-3"
+      phase_name: "Consistent personalization"
+      items:
+        - item_id: "3.1"
+          description: "Define one consent-safe personalization mapping"
+        - item_id: "3.2"
+          description: "Make recommendations respond to the saved profile"
+        - item_id: "3.3"
+          description: "Connect existing recommendation and planner UI"
+    notes: ""
+  - req_id: "REQ-003"
+    req_description: "Supply real assistant context with opt-in saved profile."
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-4"
+      phase_name: "Context-aware assistant"
+      items:
+        - item_id: "4.1"
+          description: "Add a bounded, backward-compatible assistant context contract"
+        - item_id: "4.2"
+          description: "Supply current, forecast, and planned context with explicit profile consent"
+        - item_id: "4.3"
+          description: "Verify assistant context behavior and privacy boundaries"
+    notes: ""
+  - req_id: "REQ-004"
+    req_description: "Connect existing features through shared state rather than duplicate stores."
+    priority: "P2"
+    plan_mapping:
+      phase: "Phase-3/5"
+      phase_name: "Personalization and feature integration"
+      items:
+        - item_id: "3.1"
+          description: "Define one consent-safe personalization mapping"
+        - item_id: "3.3"
+          description: "Connect existing recommendation and planner UI"
+        - item_id: "4.2"
+          description: "Supply assistant context from existing state"
+        - item_id: "5.1"
+          description: "Connect alerts and simulator"
+    notes: ""
+  - req_id: "REQ-005"
+    req_description: "Retain technologies/APIs/model and truthful, non-clinical environmental guidance."
+    priority: "P1"
+    plan_mapping:
+      phase: "Cross-cutting"
+      phase_name: "All phases"
+      items:
+        - item_id: "1.1"
+          description: "Establish the dirty-tree baseline"
+        - item_id: "2.1"
+          description: "Verify profile persistence and compatibility"
+        - item_id: "3.1"
+          description: "Define one consent-safe personalization mapping"
+        - item_id: "3.2"
+          description: "Make recommendations respond to the saved profile"
+        - item_id: "4.1"
+          description: "Add a bounded assistant context contract"
+        - item_id: "4.2"
+          description: "Supply real context with explicit profile consent"
+        - item_id: "5.1"
+          description: "Connect alerts and simulator"
+    notes: ""
+  - req_id: "REQ-006"
+    req_description: "Validate profile, recommendations, assistant context, and frontend/backend regressions."
+    priority: "P1"
+    plan_mapping:
+      phase: "Cross-cutting"
+      phase_name: "Validation"
+      items:
+        - item_id: "1.1"
+          description: "Establish the baseline"
+        - item_id: "2.1"
+          description: "Verify profile persistence"
+        - item_id: "3.2"
+          description: "Test recommendation behavior"
+        - item_id: "3.3"
+          description: "Test planner parity"
+        - item_id: "4.1"
+          description: "Test assistant route contract"
+        - item_id: "4.3"
+          description: "Verify assistant context behavior"
+        - item_id: "5.2"
+          description: "Run focused and full regression checks"
+    notes: ""
+missing_requirements: []
+orphan_plan_items: []
+validation:
+  passed: true
+  errors: []
+  warnings:
+    - "No separate feature spec, constitution, or prior modernization plan was found; requirements were derived from the explicit user request."
+    - "The current worktree is dirty; implementation must preserve existing edits."

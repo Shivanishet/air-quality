@@ -55,7 +55,7 @@ export default function PollutionHotspots({ locations = [] }) {
   if (rankedLocations.length === 0) {
     return (
       <section className="pollution-hotspots">
-        <h3>Pollution Hotspot Detection</h3>
+        <h3>Location AQI Comparison</h3>
         <p className="hotspot-description">
           Add cities to your comparison to identify pollution hotspots.
         </p>
@@ -102,7 +102,7 @@ export default function PollutionHotspots({ locations = [] }) {
 
   return (
     <section className="pollution-hotspots">
-      <h3>Pollution Hotspot Detection</h3>
+      <h3>Location AQI Comparison</h3>
 
       <p className="hotspot-description">
         Locations are ranked using their latest retrieved AQI values.
@@ -146,7 +146,7 @@ export default function PollutionHotspots({ locations = [] }) {
         </div>
       )}
 
-      <h4>Pollution ranking</h4>
+      <h4>AQI Ranking</h4>
 
       <div className="hotspot-ranking">
         {rankedLocations.map((location, index) => {

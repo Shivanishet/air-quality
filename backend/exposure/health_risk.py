@@ -4,7 +4,12 @@ def assess_health_risk(
     age_group,
     respiratory_sensitivity,
     activity_level,
-    exposure_hours
+    exposure_hours,
+    exact_age=None,
+    respiratory_conditions=None,
+    occupation=None,
+    commute_minutes=None,
+    outdoor_exposure_minutes=None,
 ):
     """
     Estimate personalized pollution risk using AQI
@@ -18,7 +23,7 @@ def assess_health_risk(
         raise ValueError("Invalid age group.")
 
     if respiratory_sensitivity not in [
-        "none", "asthma", "allergies"
+        "unknown", "none", "asthma", "allergies"
     ]:
         raise ValueError("Invalid respiratory sensitivity.")
 
@@ -29,6 +34,12 @@ def assess_health_risk(
 
     if not 0 <= exposure_hours <= 24:
         raise ValueError("Exposure hours must be between 0 and 24.")
+    if exact_age is not None and not isinstance(exact_age, bool):
+        if not isinstance(exact_age, int) or not 1 <= exact_age <= 120:
+            raise ValueError("Exact age must be between 1 and 120.")
+    if respiratory_conditions is not None:
+        if not isinstance(respiratory_conditions, list):
+            raise ValueError("Invalid respiratory conditions.")
 
     risk_score = 0
 
@@ -55,6 +66,14 @@ def assess_health_risk(
     elif respiratory_sensitivity == "allergies":
         risk_score += 8
 
+    if exact_age is not None and (exact_age < 18 or exact_age >= 65):
+        risk_score += 5
+    if respiratory_conditions:
+        if "copd" in respiratory_conditions or "asthma" in respiratory_conditions:
+            risk_score += 10
+        elif "allergies" in respiratory_conditions or "other" in respiratory_conditions:
+            risk_score += 5
+
     # Activity and exposure
     activity_points = {
         "low": 0,
@@ -64,6 +83,12 @@ def assess_health_risk(
 
     risk_score += activity_points[activity_level]
     risk_score += min(exposure_hours * 2, 20)
+    if occupation in ["outdoor", "mixed"]:
+        risk_score += 3
+    if commute_minutes is not None:
+        risk_score += min(commute_minutes // 30, 3)
+    if outdoor_exposure_minutes is not None:
+        risk_score += min(outdoor_exposure_minutes // 120, 3)
 
     risk_score = min(round(risk_score), 100)
 

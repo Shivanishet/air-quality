@@ -1,0 +1,203 @@
+{
+  "metadata": {
+    "planName": "health-aware-context",
+    "projectName": "AIGuard AI",
+    "language": "python",
+    "frontendLanguage": "javascript",
+    "createdAt": "2026-12-02",
+    "version": "1.0",
+    "source": "User request and repository evidence; no standalone spec.md or prior plan found",
+    "preserveExistingWork": true
+  },
+  "tasks": [
+    {
+      "id": "T001",
+      "title": "Establish protected working-tree baseline",
+      "type": "implementation",
+      "description": "Record git status and inspect current relevant diffs; run focused baseline tests if available. Do not stage, revert, stash, discard, or overwrite existing user changes.",
+      "requirements": ["REQ-005", "REQ-006"],
+      "planItems": ["1.1"],
+      "dependsOn": [],
+      "files": ["backend/app.py", "backend/user_preferences.py", "backend/tests/test_user_preferences.py", "backend/tests/test_recommendations.py", "frontend/src/components/HealthProfile.jsx", "frontend/src/components/AIGuardChat.jsx", "frontend/src/components/Recommendations.jsx", "frontend/src/utils/activityPlanner.js"],
+      "successCriteria": [
+        "Current dirty-tree state and baseline test results are recorded.",
+        "No pre-existing user file is reset, discarded, stashed, staged, or overwritten."
+      ]
+    },
+    {
+      "id": "T002",
+      "title": "Verify profile round-trip and compatibility",
+      "type": "implementation",
+      "description": "Test expanded and legacy health-profile persistence/retrieval, validation bounds, optional fields, session ownership, and cross-account isolation. Preserve the current in-progress profile fields and modify only proven gaps.",
+      "requirements": ["REQ-001", "REQ-005", "REQ-006"],
+      "planItems": ["2.1"],
+      "dependsOn": ["T001"],
+      "files": ["backend/user_preferences.py", "backend/tests/test_user_preferences.py", "frontend/src/components/HealthProfile.jsx"],
+      "successCriteria": [
+        "Expanded profile PUT followed by GET returns the saved values for the same authenticated account.",
+        "Legacy profile payloads and older stored profiles remain accepted.",
+        "Another account cannot read the profile; invalid bounds and unknown fields are rejected."
+      ]
+    },
+    {
+      "id": "T003",
+      "title": "Define shared personalization mapping",
+      "type": "implementation",
+      "description": "Add a pure frontend mapper for the existing saved profile and schedule and document/test the common conservative AQI threshold factors used by frontend and backend.",
+      "requirements": ["REQ-002", "REQ-004", "REQ-005"],
+      "planItems": ["3.1"],
+      "dependsOn": ["T002"],
+      "files": ["frontend/src/utils/personalizationContext.js", "frontend/src/utils/activityPlanner.js", "frontend/tests/activity-planner.test.js", "backend/app.py", "backend/tests/test_recommendations.py"],
+      "successCriteria": [
+        "Mapping reuses saved profile/schedule data and creates no parallel store.",
+        "Fixed inputs produce matching documented threshold outcomes in Python and JavaScript.",
+        "AI-facing profile mapping excludes exact-age and free-text profile fields."
+      ]
+    },
+    {
+      "id": "T004",
+      "title": "Add profile-aware recommendation regression tests",
+      "type": "implementation",
+      "description": "Add failing tests for profile/lifestyle differentiation, activity and duration effects, deterministic results, and legacy request compatibility before changing recommendation behavior.",
+      "requirements": ["REQ-002", "REQ-005", "REQ-006"],
+      "planItems": ["3.2"],
+      "dependsOn": ["T002", "T003"],
+      "files": ["backend/tests/test_recommendations.py"],
+      "successCriteria": [
+        "Tests assert explainable differences for selected relevant profile fields.",
+        "Tests assert same inputs remain deterministic and legacy requests keep their response contract."
+      ]
+    },
+    {
+      "id": "T005",
+      "title": "Apply expanded profile in recommendation API",
+      "type": "implementation",
+      "description": "Extend the existing POST recommendation path and recommendation policy to validate and use the expanded profile subset; retain legacy request fields, GET behavior, response keys, defaults, live AQI source, and non-medical disclaimer.",
+      "requirements": ["REQ-002", "REQ-005"],
+      "planItems": ["3.2"],
+      "dependsOn": ["T004"],
+      "files": ["backend/app.py", "backend/user_preferences.py", "backend/tests/test_recommendations.py"],
+      "successCriteria": [
+        "Relevant self-reported conditions/lifestyle, activity, and duration affect thresholds and/or tailored text.",
+        "Legacy callers continue to receive the existing response fields.",
+        "No free-text profile value is used as a rule or emitted as a recommendation."
+      ]
+    },
+    {
+      "id": "T006",
+      "title": "Pass saved profile into recommendations UI",
+      "type": "implementation",
+      "description": "Extend the existing Axios helper and recommendations surface to submit saved profile values to the current endpoint and show the applied activity/profile context.",
+      "requirements": ["REQ-002", "REQ-004", "REQ-006"],
+      "planItems": ["3.3"],
+      "dependsOn": ["T005"],
+      "files": ["frontend/src/services/api.js", "frontend/src/components/Recommendations.jsx"],
+      "successCriteria": [
+        "The recommendation request includes current saved profile fields without changing the route.",
+        "Loading, errors, profile defaults, and educational guidance remain usable."
+      ]
+    },
+    {
+      "id": "T007",
+      "title": "Align planner recommendation policy",
+      "type": "implementation",
+      "description": "Align the existing browser planner policy with the tested backend policy and extend fixed-input behavior/parity tests without changing forecast semantics or adding a new schedule store.",
+      "requirements": ["REQ-002", "REQ-004", "REQ-006"],
+      "planItems": ["3.3"],
+      "dependsOn": ["T003", "T005"],
+      "files": ["frontend/src/utils/activityPlanner.js", "frontend/src/components/SmartActivityPlanner.jsx", "frontend/tests/activity-planner.test.js"],
+      "successCriteria": [
+        "Planner recommendations still use the existing saved schedule and forecast.",
+        "Relevant profile/activity/duration changes alter eligible slots according to the shared policy."
+      ]
+    },
+    {
+      "id": "T008",
+      "title": "Add assistant context privacy tests",
+      "type": "implementation",
+      "description": "Add failing Flask route tests for structured environment/activity context, opt-in saved-profile context, session scoping, bounds, missing values, and legacy location_context payloads.",
+      "requirements": ["REQ-003", "REQ-005", "REQ-006"],
+      "planItems": ["4.1"],
+      "dependsOn": ["T002", "T003"],
+      "files": ["backend/tests/test_assistant_context.py"],
+      "successCriteria": [
+        "Tests distinguish consent enabled from disabled and verify saved-profile lookup uses only the signed-in session account.",
+        "Tests cover missing data, malformed/oversized context, and old request compatibility without external credentials or network access."
+      ]
+    },
+    {
+      "id": "T009",
+      "title": "Extend assistant backend context handling",
+      "type": "implementation",
+      "description": "Add a session-scoped saved-profile reader and optional bounded assistant context to the existing /api/ask route and RAG prompt. Keep old payloads valid; include only coarse profile categories after explicit opt-in.",
+      "requirements": ["REQ-003", "REQ-005", "REQ-006"],
+      "planItems": ["4.1"],
+      "dependsOn": ["T008"],
+      "files": ["backend/user_preferences.py", "backend/app.py", "backend/rag/answer.py", "backend/tests/test_assistant_context.py"],
+      "successCriteria": [
+        "Existing /api/ask question and location_context fields keep their behavior.",
+        "Saved profile is loaded server-side by authenticated session only when include_saved_profile is true.",
+        "Prompt includes sourced/timestamped supplied facts, labels missing context, and prohibits invented measurements and diagnoses."
+      ]
+    },
+    {
+      "id": "T010",
+      "title": "Supply assistant context with user consent",
+      "type": "implementation",
+      "description": "Build assistant context from existing current/forecast APIs and saved activity preferences; add a clear unchecked control before sharing saved profile context with the configured AI service. Preserve selected map context and avoid location conflation.",
+      "requirements": ["REQ-003", "REQ-004", "REQ-005"],
+      "planItems": ["4.2"],
+      "dependsOn": ["T003", "T009"],
+      "files": ["frontend/src/components/AIGuardChat.jsx", "frontend/src/pages/Assistant.jsx", "frontend/src/pages/Dashboard.jsx", "frontend/src/services/api.js", "frontend/src/utils/personalizationContext.js"],
+      "successCriteria": [
+        "Current and forecast values come from existing API results and carry source, time, and location.",
+        "Saved activity is explicitly identified as planned.",
+        "No saved profile is submitted unless the user opts in; mismatched or unavailable data is not represented as a fact."
+      ]
+    },
+    {
+      "id": "T011",
+      "title": "Verify assistant context inclusion and exclusion",
+      "type": "implementation",
+      "description": "Add pure frontend context-builder tests and complete mocked backend assistant tests for consent, omitted context, legacy requests, source labels, input limits, and non-diagnostic language.",
+      "requirements": ["REQ-003", "REQ-005", "REQ-006"],
+      "planItems": ["4.3"],
+      "dependsOn": ["T009", "T010"],
+      "files": ["frontend/tests/assistant-context.test.js", "backend/tests/test_assistant_context.py"],
+      "successCriteria": [
+        "Tests prove profile context is absent when opt-out is selected and present only in coarse form after opt-in.",
+        "Tests prove current/forecast/activity context remains bounded, correctly labeled, and safely omitted when missing."
+      ]
+    },
+    {
+      "id": "T012",
+      "title": "Connect alerts and simulator to shared context",
+      "type": "implementation",
+      "description": "Reuse existing shared profile/schedule state to connect alert and simulator surfaces to the profile/planner. Preserve actual AQI/pollutant values and hypothetical simulator semantics; do not add health scores or progress.",
+      "requirements": ["REQ-004", "REQ-005"],
+      "planItems": ["5.1"],
+      "dependsOn": ["T006", "T007", "T010", "T011"],
+      "files": ["frontend/src/components/PollutionAlerts.jsx", "frontend/src/components/PollutionSimulator.jsx", "frontend/src/pages/Alerts.jsx", "frontend/src/pages/PollutionSimulatorPage.jsx"],
+      "successCriteria": [
+        "Alerts use only explainable self-reported context and real environmental inputs.",
+        "Simulator remains an explicitly hypothetical concentration/duration calculation and does not imply health measurement or diagnosis.",
+        "Existing alert history, notification behavior, profile and schedule persistence remain intact."
+      ]
+    },
+    {
+      "id": "T013",
+      "title": "Run regression validation and update docs",
+      "type": "validation",
+      "description": "Run focused profile, recommendation, assistant-context, and planner tests; then run the full backend unittest suite, frontend tests, lint, and production build. Update API/testing docs only with verified outcomes and record external services as unverified if unavailable.",
+      "requirements": ["REQ-001", "REQ-002", "REQ-003", "REQ-004", "REQ-005", "REQ-006"],
+      "planItems": ["5.2"],
+      "dependsOn": ["T001", "T002", "T003", "T004", "T005", "T006", "T007", "T008", "T009", "T010", "T011", "T012"],
+      "files": ["backend/tests/", "frontend/tests/", "frontend/package.json", "docs/api.md", "docs/testing.md"],
+      "successCriteria": [
+        "Focused and full automated checks pass, or any environment blocker and exact failing checks are reported.",
+        "Existing API paths, legacy request fields, model artifact, and provider choices remain unchanged.",
+        "Documentation reports only test outcomes actually observed."
+      ]
+    }
+  ]
+}

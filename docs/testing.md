@@ -18,6 +18,15 @@ Latest result:
 
 Coverage includes authentication, password and session behavior, MongoDB health, CORS preflight, protected API routes, health profiles, activity preferences, pollution alerts, legacy migration safety, and database failure handling.
 
+Focused email-alert worker coverage includes verified/unverified accounts,
+disabled preferences, independent per-user thresholds, AQI and pollutant
+crossings, non-crossings, repeated alert suppression and re-crossing, Resend
+failure retry with a stable idempotency key, saved alert history, and
+single-worker MongoDB lease behavior. These tests use in-memory fake MongoDB
+collections and mocked email delivery; they do not send real email or access a
+production database. Live MongoDB/Open-Meteo/Resend integration has not been
+run.
+
 ## Frontend
 
 Command:

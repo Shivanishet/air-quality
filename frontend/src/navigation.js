@@ -1,109 +1,190 @@
-export const NAV_ITEMS = [
+export const NAV_GROUPS = [
   {
+    key: "air-quality",
+    label: "Air Quality",
+    items: [
+      {
+        key: "today",
+        to: "/dashboard",
+        label: "Today",
+        icon: "House",
+        activePaths: ["/dashboard"],
+      },
+      {
+        key: "map",
+        to: "/hotspots",
+        label: "Air Quality Map",
+        icon: "Map",
+        activePaths: ["/hotspots"],
+      },
+      {
+        key: "home-air",
+        to: "/household-exposure",
+        label: "Home Air Quality",
+        icon: "Wind",
+        activePaths: ["/household-exposure"],
+      },
+    ],
+  },
+  {
+    key: "planning",
+    label: "Planning",
+    items: [
+      {
+        key: "activity-planner",
+        to: "/activity-planner",
+        label: "Activity Planner",
+        icon: "CalendarDays",
+        activePaths: ["/activity-planner"],
+      },
+      {
+        key: "recommendations",
+        to: "/recommendations",
+        label: "Health Recommendations",
+        icon: "HeartPulse",
+        activePaths: ["/recommendations"],
+      },
+    ],
+  },
+  {
+    key: "insights",
+    label: "Insights",
+    items: [
+      {
+        key: "forecast",
+        to: "/forecast",
+        label: "AQI Forecast",
+        icon: "CloudSun",
+        activePaths: ["/forecast"],
+      },
+      {
+        key: "trends",
+        to: "/pollution-trends",
+        label: "Pollution Trends",
+        icon: "ChartNoAxesCombined",
+        activePaths: ["/pollution-trends", "/insights"],
+      },
+      {
+        key: "simulator",
+        to: "/pollution-simulator",
+        label: "Pollution Simulator",
+        icon: "SlidersHorizontal",
+        activePaths: ["/pollution-simulator"],
+      },
+      {
+        key: "assistant",
+        to: "/assistant",
+        label: "AI Assistant",
+        icon: "Bot",
+        activePaths: ["/assistant"],
+      },
+    ],
+  },
+  {
+    key: "account",
+    label: "Account",
+    items: [
+      {
+        key: "alerts",
+        to: "/alerts",
+        label: "Pollution Alerts",
+        icon: "Bell",
+        activePaths: ["/alerts"],
+      },
+      {
+        key: "profile",
+        to: "/profile",
+        label: "Profile & Settings",
+        icon: "User",
+        activePaths: ["/profile"],
+      },
+    ],
+  },
+];
+
+export const MOBILE_NAV_ITEMS = [
+  {
+    key: "today",
     to: "/dashboard",
-    label: "Overview",
-    description: "Live AQI snapshot and shortcuts to every tool.",
-    icon: "LayoutDashboard",
+    label: "Today",
+    icon: "House",
+    activePaths: ["/dashboard"],
   },
   {
-    to: "/air-quality",
-    label: "Live Air Quality",
-    description: "Current AQI, pollutants, and health guidance.",
-    icon: "Wind",
-  },
-  {
-    to: "/forecast",
-    label: "AQI Forecast",
-    description: "24-hour machine learning AQI predictions.",
-    icon: "CloudSun",
-  },
-  {
-    to: "/pollution-trends",
-    label: "Pollution Trends",
-    description: "Analyze historical AQI and pollutant trends over a selected date range.",
-    icon: "TrendingUp",
-  },
-  {
-    to: "/recommendations",
-    label: "Recommendations",
-    description: "Health-aware activity suggestions from live AQI.",
-    icon: "HeartPulse",
-  },
-  {
+    key: "plan",
     to: "/activity-planner",
-    label: "Activity Planner",
-    description: "Find lower-AQI time slots for outdoor activity.",
-    icon: "CalendarClock",
+    label: "Plan",
+    icon: "CalendarDays",
+    activePaths: ["/activity-planner", "/recommendations"],
   },
   {
-    to: "/pollution-simulator",
-    label: "Pollution Simulator",
-    description: "Explore hypothetical PM2.5 and PM10 changes.",
-    icon: "SlidersHorizontal",
-  },
-  {
+    key: "map",
     to: "/hotspots",
-    label: "Pollution Hotspots",
-    description: "Check an area on the map, compare cities, and ask the AI guide.",
-    icon: "MapPin",
+    label: "Map",
+    icon: "Map",
+    activePaths: ["/hotspots"],
   },
   {
-    to: "/alerts",
-    label: "Pollution Alerts",
-    description: "Active alerts, history, and notification settings.",
-    icon: "Bell",
-  },
-  {
-    to: "/assistant",
-    label: "AI Assistant",
-    description: "Ask AIGuard about pollution, AQI, and health effects.",
-    icon: "Bot",
+    key: "insights",
+    to: "/pollution-trends",
+    label: "Insights",
+    icon: "ChartNoAxesCombined",
+    activePaths: [
+      "/forecast",
+      "/pollution-trends",
+      "/pollution-simulator",
+      "/assistant",
+    ],
   },
 ];
 
 export const PAGE_META = {
   "/dashboard": {
-    title: "Overview",
-    crumbs: ["Overview"],
+    title: "Today",
+    crumbs: ["Today"],
   },
-  "/air-quality": {
-    title: "Live Air Quality",
-    crumbs: ["Live Air Quality"],
+  "/activity-planner": {
+    title: "Activity Planner",
+    crumbs: ["Planning", "Activity Planner"],
+  },
+  "/recommendations": {
+    title: "Health Recommendations",
+    crumbs: ["Planning", "Health Recommendations"],
+  },
+  "/hotspots": {
+    title: "Air Quality Map",
+    crumbs: ["Air Quality", "Map"],
+  },
+  "/insights": {
+    title: "Insights",
+    crumbs: ["Insights"],
   },
   "/forecast": {
     title: "AQI Forecast",
-    crumbs: ["AQI Forecast"],
+    crumbs: ["Insights", "AQI Forecast"],
   },
   "/pollution-trends": {
-    title: "Pollution Trend Analysis",
-    crumbs: ["Pollution Trends"],
-  },
-  "/recommendations": {
-    title: "Health-Aware Recommendations",
-    crumbs: ["Recommendations"],
-  },
-  "/activity-planner": {
-    title: "Smart Activity Planner",
-    crumbs: ["Activity Planner"],
+    title: "Pollution Trends",
+    crumbs: ["Insights", "Pollution Trends"],
   },
   "/pollution-simulator": {
-    title: "What-If Pollution Simulator",
-    crumbs: ["Pollution Simulator"],
-  },
-  "/hotspots": {
-    title: "Pollution Hotspots",
-    crumbs: ["Pollution Hotspots"],
-  },
-  "/alerts": {
-    title: "Intelligent Pollution Alerts",
-    crumbs: ["Pollution Alerts"],
+    title: "Pollution Simulator",
+    crumbs: ["Insights", "Pollution Simulator"],
   },
   "/assistant": {
-    title: "AI Pollution Assistant",
-    crumbs: ["AI Assistant"],
+    title: "AI Assistant",
+    crumbs: ["Insights", "AI Assistant"],
+  },
+  "/alerts": {
+    title: "Pollution Alerts",
+    crumbs: ["Account", "Pollution Alerts"],
   },
   "/profile": {
     title: "Profile & Settings",
-    crumbs: ["Profile"],
+    crumbs: ["Account", "Profile & Settings"],
+  },
+  "/household-exposure": {
+    title: "Home Air Quality",
+    crumbs: ["Air Quality", "Home Air Quality"],
   },
 };

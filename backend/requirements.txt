@@ -12,3 +12,5 @@ python-dotenv==1.2.4
 chromadb==1.5.9
 google-genai==3.0.0
 pymongo==4.20.2
+resend==2.56.2
+tzdata==2026.6

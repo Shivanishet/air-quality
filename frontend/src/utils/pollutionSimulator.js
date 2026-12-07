@@ -22,6 +22,16 @@ export function isValidActivityDuration(durationMinutes) {
   return Number.isInteger(duration) && duration >= 1 && duration <= 1440;
 }
 
+export function parseOutdoorExposureHours(value) {
+  if (value === null || value === undefined || String(value).trim() === "") {
+    return null;
+  }
+  const hours = Number(value);
+  return Number.isFinite(hours) && hours >= 0 && hours <= 24
+    ? hours
+    : null;
+}
+
 export function calculateSimulatedConcentration(concentration, changePercent) {
   if (
     !Number.isFinite(Number(concentration)) ||
@@ -31,7 +41,10 @@ export function calculateSimulatedConcentration(concentration, changePercent) {
     return null;
   }
 
-  return Number(concentration) * (1 + Number(changePercent) / 100);
+  return Math.max(
+    0,
+    Number(concentration) * (1 + Number(changePercent) / 100)
+  );
 }
 
 export function calculateEstimatedExposure(
@@ -47,4 +60,25 @@ export function calculateEstimatedExposure(
   }
 
   return simulatedConcentration * (Number(durationMinutes) / 60);
+}
+
+function parseActualConcentration(value) {
+  if (
+    (typeof value !== "number" && typeof value !== "string") ||
+    (typeof value === "string" && value.trim() === "")
+  ) {
+    return null;
+  }
+
+  const concentration = Number(value);
+  return Number.isFinite(concentration) && concentration >= 0
+    ? concentration
+    : null;
+}
+
+export function getActualConcentrations(pollutants) {
+  return {
+    pm25: parseActualConcentration(pollutants?.pm2_5),
+    pm10: parseActualConcentration(pollutants?.pm10),
+  };
 }

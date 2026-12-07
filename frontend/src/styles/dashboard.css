@@ -148,7 +148,7 @@
 }
 
 .aqi-indicator span {
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .aqi-indicator strong {
@@ -168,6 +168,7 @@
 .pollutant-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
   gap: 20px;
 }
 
@@ -285,7 +286,7 @@ html {
   }
 
   .location {
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .dashboard-content {
@@ -378,7 +379,7 @@ html {
   }
 
   .card-label {
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .aqi-card h1 {
@@ -386,7 +387,7 @@ html {
   }
 
   .aqi-category {
-    font-size: 12px;
+    font-size: 14px;
     padding: 7px 11px;
   }
 
@@ -398,7 +399,7 @@ html {
   }
 
   .aqi-indicator span {
-    font-size: 11px;
+    font-size: 14px;
   }
 
   .aqi-indicator strong {
@@ -423,7 +424,7 @@ html {
   }
 
   .pollutant-card p {
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .pollutant-card h3 {
@@ -431,7 +432,7 @@ html {
   }
 
   .pollutant-card small {
-    font-size: 11px;
+    font-size: 14px;
   }
 
   /* Charts */
@@ -526,7 +527,7 @@ html {
 }
 
 .last-updated {
-  font-size: 12px;
+  font-size: 14px;
   color: #64748b;
 }
 
@@ -647,7 +648,7 @@ html {
 .recommendation-note {
   grid-column: 1 / -1;
   color: #6b7280;
-  font-size: 13px;
+  font-size: 14px;
   margin: 0;
 }
 
@@ -833,19 +834,19 @@ html {
   border-radius: 12px;
 }
 
-.planner-card h4 {
+.planner-card h3 {
   margin: 12px 0;
 }
 
 .planner-card span {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: #16A34A;
 }
 
 .planner-note {
   margin-top: 18px;
-  font-size: 13px;
+  font-size: 14px;
   color: #64748b;
 }
 
@@ -925,13 +926,13 @@ html {
 
 .simulator-note {
   margin-top: 18px;
-  font-size: 13px;
+  font-size: 14px;
   color: #64748b;
 }
 
 .forecast-description {
   color: #64748b;
-  font-size: 13px;
+  font-size: 14px;
   margin-bottom: 15px;
 }
 
@@ -950,12 +951,12 @@ html {
   gap: 10px;
   padding: 12px;
   border-bottom: 1px solid #e5e7eb;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .forecast-note {
   margin-top: 15px;
-  font-size: 12px;
+  font-size: 14px;
   color: #64748b;
   line-height: 1.5;
 }
@@ -996,7 +997,7 @@ html {
   color: #475569;
 }
 
-.pollution-alert-header h3 {
+.pollution-alert-header h2 {
   margin: 0 0 5px;
   font-size: 18px;
   font-weight: 700;
@@ -1006,14 +1007,14 @@ html {
 .pollution-alert-header p {
   margin: 0;
   color: #64748b;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .pollution-alert-content {
   margin-top: 20px;
 }
 
-.pollution-alert-content h4 {
+.pollution-alert-content h3 {
   font-size: 19px;
   margin: 0 0 8px;
   color: #0f172a;
@@ -1095,7 +1096,7 @@ html {
 
 .pollution-personalization p {
   margin: 9px 0;
-  font-size: 13px;
+  font-size: 14px;
   color: #475569;
   line-height: 1.5;
 }
@@ -1106,7 +1107,7 @@ html {
   margin-top: 22px;
 }
 
-.pollution-active-alerts > h4 {
+.pollution-active-alerts > h3 {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -1133,7 +1134,7 @@ html {
 
 .pollution-active-alert p {
   margin: 0 0 7px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: #7c2d12;
 }
@@ -1141,67 +1142,142 @@ html {
 .pollution-active-alert small {
   display: block;
   color: #9a3412;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
 /* Browser notifications */
 
-.pollution-alert-footer {
-  margin-top: 20px;
-}
-
-.pollution-alert-footer button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  padding: 11px 17px;
-  border: none;
-  border-radius: 9px;
-  background: #16A34A;
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-.pollution-alert-footer button:hover:not(:disabled) {
-  background: #15803d;
-}
-
-.pollution-alert-footer button:disabled {
-  cursor: not-allowed;
-}
-
 .pollution-alert-preferences {
-  margin-top: 16px;
+  margin-top: 12px;
   color: #475569;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .pollution-alert-preferences label {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   cursor: pointer;
 }
 
-.pollution-alert-preferences input {
-  accent-color: #16a34a;
+.pollution-alert-preferences label:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+label.control-switch {
+  min-height: 42px;
 }
 
 .pollution-alert-preferences p,
 .pollution-alert-error {
   margin: 0;
   color: #64748b;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .pollution-alert-error {
   margin-top: 12px;
   color: #b91c1c;
+}
+
+.pollution-email-settings {
+  display: grid;
+  gap: 14px;
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid #dbe5ed;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.pollution-email-settings-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.pollution-email-settings-heading > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #0f766e;
+}
+
+.pollution-email-settings-heading h3,
+.pollution-email-settings-heading p {
+  margin: 0;
+}
+
+.pollution-email-settings-heading h3 {
+  color: #0f172a;
+  font-size: 16px;
+}
+
+.pollution-email-settings-heading p,
+.pollution-email-status,
+.pollution-email-location {
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.pollution-email-status,
+.pollution-email-location {
+  margin: 0;
+}
+
+.pollution-email-thresholds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.pollution-email-threshold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  color: #334155;
+  font-size: 13px;
+}
+
+.pollution-email-threshold > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.pollution-email-threshold input[type="number"] {
+  width: 92px;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #0f172a;
+}
+
+.pollution-email-save {
+  justify-self: start;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #0f766e;
+  color: #fff;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.pollution-email-save:hover:not(:disabled) {
+  background: #115e59;
+}
+
+.pollution-email-save:disabled {
+  cursor: wait;
+  opacity: 0.65;
 }
 
 .legacy-preferences-migration {
@@ -1225,7 +1301,7 @@ html {
 
 .legacy-preferences-migration p,
 .legacy-preferences-migration li {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -1275,7 +1351,7 @@ html {
 .browser-notification-status {
   margin: 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -1288,7 +1364,7 @@ html {
   border-radius: 9px;
   color: #14532d;
   background: #dcfce7;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -1302,7 +1378,7 @@ html {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(360px, 0.85fr);
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
   margin: 18px 0;
 }
 
@@ -1314,6 +1390,11 @@ html {
   border-radius: var(--radius);
   background: var(--card);
   box-shadow: var(--shadow-sm);
+}
+
+.map-assistant-panel {
+  display: flex;
+  flex-direction: column;
 }
 
 .area-map-heading {
@@ -1335,7 +1416,7 @@ html {
 .map-assistant-panel > p {
   margin: 5px 0 0;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -1373,7 +1454,7 @@ html {
 
 .area-map-point-controls span {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .area-map-point-controls button {
@@ -1390,6 +1471,37 @@ html {
   color: var(--primary);
   background: var(--bg);
   font-weight: 600;
+}
+
+.area-map-route-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.area-map-route-actions p {
+  flex: 1 1 280px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.area-map-route-actions .refresh-button,
+.area-map-route-actions .button-quiet {
+  min-height: 38px;
+}
+
+.area-route-aqi-detail {
+  display: grid;
+  gap: 4px;
+  max-width: 260px;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .area-map-search button,
@@ -1425,7 +1537,7 @@ html {
 
 .area-map-search-results button span {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .area-map-canvas {
@@ -1437,12 +1549,109 @@ html {
   filter: hue-rotate(145deg) saturate(1.35);
 }
 
+.aqi-marker-unavailable {
+  filter: grayscale(1);
+}
+
+.aqi-marker-shell.leaflet-div-icon {
+  border: 0;
+  background: transparent;
+}
+
+.aqi-map-marker {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  background: var(--aqi-marker-color);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 45%);
+  transform: rotate(-45deg);
+}
+
+.area-map-reading-meta {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.area-map-missing-data {
+  margin: 10px 0 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.area-route-alternatives {
+  display: grid;
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.area-route-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 9px;
+}
+
+.area-route-card {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--text);
+  background: var(--card);
+  text-align: left;
+  cursor: pointer;
+}
+
+.area-route-card[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.area-route-card:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.area-route-card > span:not(.area-route-card-heading) {
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.area-route-card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 8px;
+}
+
+.area-route-card-heading > span {
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.area-route-alternatives > small {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 .area-map-privacy,
 .area-reading-note,
 .chat-location-privacy {
   margin: 10px 0 0;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -1452,7 +1661,7 @@ html {
   border-radius: 9px;
   color: #b91c1c;
   background: #fef2f2;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .area-map-reading {
@@ -1485,11 +1694,41 @@ html {
 .area-condition-grid small,
 .area-route-summary span {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .area-route-summary {
   margin-top: 12px;
+}
+
+.smart-commute-summary {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+}
+
+.smart-commute-summary > span,
+.smart-commute-summary > small {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.smart-commute-routes {
+  display: grid;
+  gap: 5px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.smart-commute-routes > span {
+  color: var(--text-muted);
+  font-size: 14px;
 }
 
 .area-reading-title {
@@ -1502,7 +1741,7 @@ html {
 
 .area-reading-title span {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .area-reading-value {
@@ -1524,15 +1763,23 @@ html {
 
 .area-map-reading > p {
   margin: 5px 0 0;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .map-assistant-panel > p {
   margin-bottom: 12px;
 }
 
+.map-assistant-panel .ai-guard-chat {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
 .map-assistant-panel .chat-shell {
-  display: block;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   min-height: 0;
 }
 
@@ -1541,12 +1788,12 @@ html {
 }
 
 .map-assistant-panel .chat-thread {
-  min-height: 440px;
+  flex: 1;
+  min-height: 0;
 }
 
 .map-assistant-panel .chat-messages {
   min-height: 300px;
-  max-height: 360px;
 }
 
 .chat-location-context {
@@ -1555,13 +1802,34 @@ html {
   gap: 8px;
   margin: 0 12px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.4;
 }
 
 .chat-location-context input {
-  margin: 2px 0 0;
-  accent-color: var(--primary);
+  margin: 0;
+}
+
+.chat-location-context.control-switch {
+  align-items: center;
+  width: fit-content;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.chat-location-context.control-switch:hover {
+  border-color: var(--primary-border);
+  background: var(--primary-light);
+}
+
+.chat-location-context.control-switch:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.65;
 }
 
 :root[data-theme="dark"] .area-map-reading {
@@ -1585,6 +1853,14 @@ html {
     justify-content: center;
   }
 
+  .area-map-route-actions {
+    align-items: stretch;
+  }
+
+  .area-map-route-actions p {
+    flex-basis: 100%;
+  }
+
   .area-map {
     height: 320px;
   }
@@ -1592,6 +1868,10 @@ html {
   .area-map-panel,
   .map-assistant-panel {
     padding: 14px;
+  }
+
+  .area-route-cards {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1611,7 +1891,7 @@ html {
   margin-bottom: 14px;
 }
 
-.pollution-history-heading h4 {
+.pollution-history-heading h3 {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -1620,7 +1900,7 @@ html {
   color: #0f172a;
 }
 
-.pollution-history-heading h4 svg {
+.pollution-history-heading h3 svg {
   color: #64748b;
 }
 
@@ -1633,7 +1913,7 @@ html {
   border-radius: 7px;
   background: #fff;
   color: #dc2626;
-  font-size: 12px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -1646,7 +1926,7 @@ html {
   border-radius: 9px;
   background: #f8fafc;
   color: #64748b;
-  font-size: 13px;
+  font-size: 14px;
   text-align: center;
 }
 
@@ -1666,9 +1946,21 @@ html {
   margin-bottom: 6px;
 }
 
+.pollution-history-channel {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #ccfbf1;
+  color: #115e59;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
 .pollution-history-item > small {
   color: #94a3b8;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .pollution-history-item ul {
@@ -1678,7 +1970,7 @@ html {
 
 .pollution-history-item li {
   color: #64748b;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.7;
 }
 
@@ -1686,7 +1978,7 @@ html {
 
 .pollution-alert-note {
   color: #94a3b8;
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1.5;
   margin-top: 20px;
 }
@@ -1708,20 +2000,16 @@ html {
     height: 42px;
   }
 
-  .pollution-alert-header h3 {
+  .pollution-alert-header h2 {
     font-size: 16px;
   }
 
-  .pollution-alert-content h4 {
+  .pollution-alert-content h3 {
     font-size: 17px;
   }
 
   .pollution-personalization {
     padding: 14px;
-  }
-
-  .pollution-alert-footer button {
-    width: 100%;
   }
 
   .pollution-history-heading {
@@ -1821,7 +2109,7 @@ html {
 }
 
 .location-pollutants span {
-  font-size: 12px;
+  font-size: 14px;
   color: #64748b;
 }
 
@@ -2104,7 +2392,7 @@ html {
 
 .hotspot-metric-label {
   color: #64748b;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.4;
 }
@@ -2119,7 +2407,7 @@ html {
 
 .hotspot-metric-detail {
   color: #475569;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   line-height: 1.5;
   margin: 0;
@@ -2132,7 +2420,7 @@ html {
   max-width: 100%;
   padding: 5px 9px;
   border-radius: 20px;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.4;
 }
@@ -2230,7 +2518,7 @@ html {
   border-radius: 50%;
   background: #e0e7ff;
   color: #3730a3;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -2251,7 +2539,7 @@ html {
 
 .hotspot-city small {
   color: #64748b;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
 }
 
@@ -2270,7 +2558,7 @@ html {
 }
 
 .hotspot-aqi span {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
   padding: 5px 8px;
   border-radius: 20px;
@@ -2283,7 +2571,7 @@ html {
 .hotspot-disclaimer {
   margin-top: 18px;
   color: #94a3b8;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
   line-height: 1.6;
 }
@@ -2319,7 +2607,7 @@ html {
   }
 
   .hotspot-metric-label {
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .hotspot-metric-value {
@@ -2327,11 +2615,11 @@ html {
   }
 
   .hotspot-metric-detail {
-    font-size: 11px;
+    font-size: 14px;
   }
 
   .hotspot-severity {
-    font-size: 10px;
+    font-size: 14px;
     padding: 4px 7px;
   }
 
@@ -2342,7 +2630,7 @@ html {
 
   .hotspot-aqi span {
     max-width: 120px;
-    font-size: 10px;
+    font-size: 14px;
   }
 
   .hotspot-city strong {
@@ -2391,8 +2679,23 @@ html {
 /* Pollution Trend Analysis */
 
 .pollution-trends-section {
-  margin-top: 30px;
+  --trend-series-average: #16834a;
+  --trend-series-maximum: #c2413b;
+  --trend-series-minimum: #0f766e;
+  --trend-bar: #0f766e;
+  --trend-button-text: #fff;
+  margin: 0 0 18px;
+  padding: 20px;
   width: 100%;
+  min-width: 0;
+}
+
+:root[data-theme="dark"] .pollution-trends-section {
+  --trend-series-average: #55d68b;
+  --trend-series-maximum: #ff7b72;
+  --trend-series-minimum: #55c5c6;
+  --trend-bar: #55c5c6;
+  --trend-button-text: #081b15;
 }
 
 .pollution-trends-heading {
@@ -2412,42 +2715,46 @@ html {
 }
 
 .trend-date-filter {
-  display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
   gap: 14px;
   padding: 18px;
   margin-bottom: 20px;
   border: 1px solid var(--border-color, #e2e8f0);
   border-radius: 12px;
-  background: var(--card-bg, #fff);
+  background: var(--bg);
 }
 
 .trend-date-filter > div {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: 7px;
 }
 
 .trend-date-filter label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
 .trend-date-filter input {
+  width: 100%;
+  min-width: 0;
   padding: 10px 12px;
   border: 1px solid var(--border-color, #cbd5e1);
   border-radius: 8px;
-  background: var(--input-bg, #fff);
-  color: var(--text-primary, #1e293b);
+  background: var(--input-bg);
+  color: var(--text);
 }
 
 .trend-date-filter button {
+  min-height: 42px;
   padding: 11px 18px;
   border: none;
   border-radius: 8px;
-  background: #16A34A;
-  color: white;
+  background: var(--primary);
+  color: var(--trend-button-text);
   font-weight: 600;
   cursor: pointer;
 }
@@ -2461,12 +2768,17 @@ html {
 .trend-highlights-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
   gap: 16px;
   margin-bottom: 20px;
 }
 
 .trend-summary-card,
 .trend-highlight-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
   padding: 20px;
   border: 1px solid var(--border-color, #e2e8f0);
   border-radius: 12px;
@@ -2477,19 +2789,24 @@ html {
 .trend-highlight-card span,
 .trend-direction-card span {
   color: var(--text-secondary, #64748b);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .trend-summary-card h3 {
-  margin-top: 10px;
-  font-size: 26px;
+  margin: 8px 0 0;
+  color: var(--text);
+  font-size: clamp(22px, 2vw, 26px);
   font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .trend-direction-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  min-width: 0;
   gap: 16px;
   padding: 20px;
   margin-bottom: 20px;
@@ -2499,14 +2816,20 @@ html {
 }
 
 .trend-direction-card h3 {
-  margin-top: 8px;
+  margin: 8px 0 0;
+  color: var(--text);
   font-size: 18px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .trend-direction-card p {
+  flex: 0 0 auto;
+  margin: 0;
   font-size: 18px;
   font-weight: 700;
-  color: #16A34A;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .trend-highlights-grid {
@@ -2514,25 +2837,77 @@ html {
 }
 
 .trend-highlight-card h3 {
-  margin-top: 10px;
+  margin: 8px 0 0;
+  color: var(--text);
   font-size: 18px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .trend-highlight-card p {
-  margin-top: 7px;
+  margin: 7px 0 0;
   color: var(--text-secondary, #64748b);
   font-size: 14px;
+  overflow-wrap: anywhere;
 }
 
 .pollution-trend-chart,
 .pollutant-trend-chart {
+  min-width: 0;
   margin-bottom: 20px;
 }
 
+.pollution-trends-section .chart-card {
+  padding: 20px;
+}
+
+.pollution-trends-section .chart-card h2 {
+  margin: 0 0 16px;
+  color: var(--text);
+  font-size: 18px;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.pollution-trends-section .line-series-chart,
+.pollution-trends-section .value-bar-chart {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pollution-trends-section .value-bar-label,
+.pollution-trends-section .value-bar-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pollution-trends-section .value-bar-fill {
+  background: var(--trend-bar);
+}
+
 .trend-data-note {
-  margin: 12px 0;
+  margin: 0 0 16px;
   color: var(--text-secondary, #64748b);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.trend-data-note:last-child {
+  margin: 16px 0 0;
+}
+
+.pollution-trends-section .loading-message {
+  color: var(--primary);
+}
+
+.pollution-trends-section .error-message {
+  padding: 12px 14px;
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-sm);
+  color: var(--danger);
+  background: var(--danger-bg);
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 768px) {
@@ -2541,31 +2916,58 @@ html {
   }
 
   .trend-date-filter {
-    align-items: stretch;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .trend-date-filter > div,
-  .trend-date-filter input,
   .trend-date-filter button {
-    width: 100%;
+    grid-column: 1 / -1;
   }
 }
 
 @media (max-width: 480px) {
+  .pollution-trends-section {
+    padding: 14px;
+  }
+
   .trend-summary-grid,
   .trend-highlights-grid {
     grid-template-columns: 1fr;
+  }
+
+  .trend-summary-card,
+  .trend-highlight-card,
+  .trend-direction-card {
+    padding: 16px;
+  }
+
+  .trend-date-filter {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .trend-date-filter button {
+    grid-column: auto;
+    width: 100%;
   }
 
   .trend-direction-card {
     align-items: flex-start;
     flex-direction: column;
   }
+
+  .pollution-trends-section .chart-card {
+    padding: 16px;
+  }
+
+  .pollution-trends-section .line-series-axis-label {
+    font-size: 12px;
+  }
 }
 
 .pollutant-chart-description {
   color: var(--text-secondary, #64748b);
-  font-size: 13px;
+  font-size: 14px;
   margin: 8px 0 15px;
 }
 
@@ -2586,7 +2988,7 @@ html {
   }
 
   .pollutant-trend-chart .recharts-wrapper {
-    font-size: 11px;
+    font-size: 14px;
   }
 }
 
@@ -2613,7 +3015,6 @@ html {
 .btn-ghost,
 .feature-card,
 .chat-suggestions button,
-.pollution-alert-footer button,
 .location-search-form button,
 .comparison-heading button,
 .health-profile-form button,
@@ -2635,8 +3036,7 @@ html {
 .comparison-heading button,
 .health-profile-form button,
 .trend-date-filter button,
-.simulator-reset,
-.pollution-alert-footer button {
+.simulator-reset {
   background: var(--primary);
   box-shadow: 0 7px 18px rgba(22, 163, 74, 0.14);
 }
@@ -2647,8 +3047,7 @@ html {
 .comparison-heading button:hover:not(:disabled),
 .health-profile-form button:hover:not(:disabled),
 .trend-date-filter button:hover:not(:disabled),
-.simulator-reset:hover,
-.pollution-alert-footer button:hover:not(:disabled) {
+.simulator-reset:hover {
   transform: translateY(-1px);
   background: var(--primary-hover);
 }
@@ -2782,7 +3181,7 @@ html {
 }
 
 .trend-date-filter {
-  background: #fff;
+  background: var(--bg);
   box-shadow: var(--shadow-sm);
 }
 
@@ -2890,9 +3289,10 @@ html {
 .hourly-table th {
   background: #f8faf9;
   color: var(--text-muted);
-  font-size: 12px;
-  text-transform: uppercase;
+  font-size: 14px;
+  text-transform: none;
   letter-spacing: 0.04em;
+  font-weight: 700;
   position: sticky;
   top: 0;
 }
@@ -2938,7 +3338,7 @@ html {
   }
 
   .breadcrumb {
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .page-header {
@@ -2950,7 +3350,7 @@ html {
   }
 
   .page-header p {
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .dash-hero {
@@ -3024,9 +3424,9 @@ html {
 
 .pollutant-card-compact {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
-  min-height: 82px;
+  min-width: 0;
   padding: 14px 16px;
 }
 
@@ -3050,27 +3450,8 @@ html {
 }
 
 .pollutant-card-reading small {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #18251e;
-  --card: #26382e;
-  --text: #f0f6f1;
-  --text-muted: #c0cec4;
-  --border: #485e50;
-  --primary-light: #315940;
-  --teal-soft: #28564e;
-  --card-bg: var(--card);
-  --border-color: var(--border);
-  --text-primary: var(--text);
-  --text-secondary: var(--text-muted);
-  --input-bg: #1d2c23;
-  --answer-bg: #315940;
-  --shadow: 0 8px 24px rgba(5, 15, 9, 0.2);
-  --shadow-sm: 0 1px 2px rgba(5, 15, 9, 0.16);
 }
 
 :root[data-theme="dark"] .topbar,
@@ -3178,7 +3559,7 @@ html {
 
 .line-series-axis-label {
   fill: var(--text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .line-series-legend {
@@ -3194,7 +3575,7 @@ html {
   align-items: center;
   gap: 6px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .line-series-legend i {
@@ -3237,7 +3618,7 @@ html {
 
 .value-bar-value {
   color: var(--text);
-  font-size: 13px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -3260,11 +3641,7 @@ html {
 
 .topbar-user-name {
   color: var(--text-muted);
-  font-size: 13px;
-}
-
-.logout-button {
-  flex: 0 0 auto;
+  font-size: 14px;
 }
 
 .auth-inline-error {
@@ -3310,12 +3687,12 @@ html {
 :root[data-theme="dark"] .health-form-group label,
 :root[data-theme="dark"] .health-risk-result h3,
 :root[data-theme="dark"] .health-risk-result h4,
-:root[data-theme="dark"] .pollution-alert-header h3,
-:root[data-theme="dark"] .pollution-alert-content h4,
+:root[data-theme="dark"] .pollution-alert-header h2,
+:root[data-theme="dark"] .pollution-alert-content h3,
 :root[data-theme="dark"] .pollution-alert-aqi strong,
 :root[data-theme="dark"] .pollution-alert-advice strong,
 :root[data-theme="dark"] .pollution-personalization h4,
-:root[data-theme="dark"] .pollution-history-heading h4,
+:root[data-theme="dark"] .pollution-history-heading h3,
 :root[data-theme="dark"] .pollution-history-item > strong,
 :root[data-theme="dark"] .pollution-hotspots h3,
 :root[data-theme="dark"] .pollution-hotspots h4,
@@ -3426,7 +3803,7 @@ html {
   color: #fcd9a8;
 }
 
-:root[data-theme="dark"] .pollution-active-alerts > h4 {
+:root[data-theme="dark"] .pollution-active-alerts > h3 {
   color: #fdba74;
 }
 
@@ -3526,5 +3903,483 @@ html {
   }
 }
 
+.notification-settings {
+  gap: 18px;
+  padding: clamp(18px, 3vw, 26px);
+  border-color: var(--border);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 100% 0, var(--primary-light), transparent 34%),
+    var(--card);
+  box-shadow: var(--shadow-sm);
+}
 
+.notification-settings .notification-toggle {
+  width: fit-content;
+  min-height: 36px;
+  color: var(--text);
+  font-weight: 650;
+}
+
+.notification-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.notification-toggle-label {
+  min-width: 0;
+  line-height: 1.45;
+}
+
+.notification-toggle-control {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 76px;
+  width: 76px;
+  height: 30px;
+}
+
+.notification-toggle-button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.notification-toggle-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text-muted);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.notification-toggle-on,
+.notification-toggle-off {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  transform: translateY(-50%);
+}
+
+.notification-toggle-on {
+  left: 8px;
+  color: transparent;
+}
+
+.notification-toggle-off {
+  right: 8px;
+  color: var(--text);
+}
+
+.notification-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  z-index: 2;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 20%);
+  transition: transform 140ms ease;
+}
+
+.notification-toggle-button[aria-checked="true"] .notification-toggle-track {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--card);
+}
+
+.notification-toggle-button[aria-checked="true"] .notification-toggle-track
+  .notification-toggle-thumb {
+  transform: translateX(46px);
+}
+
+.notification-toggle-button[aria-checked="true"] .notification-toggle-track
+  .notification-toggle-on {
+  color: var(--card);
+}
+
+.notification-toggle-button[aria-checked="true"] .notification-toggle-track
+  .notification-toggle-off {
+  color: transparent;
+}
+
+.notification-toggle-button:focus-visible .notification-toggle-track {
+  outline: 3px solid var(--primary-light);
+  outline-offset: 2px;
+}
+
+.notification-toggle.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.notification-toggle-button:disabled {
+  cursor: not-allowed;
+}
+
+.notification-refresh-status {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.notification-settings-status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.notification-status-card,
+.notification-location-card {
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--card) 90%, var(--bg));
+}
+
+.notification-status-card > div,
+.notification-location-copy > div {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.notification-status-card strong,
+.notification-location-copy strong {
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.notification-status-card small,
+.notification-location-copy small {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.notification-status-icon {
+  flex: 0 0 31px;
+  width: 31px;
+  height: 31px;
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+  background: var(--primary-light);
+  border-radius: 10px;
+}
+
+.notification-location-card {
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.notification-location-copy {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.notification-secondary-button,
+.notification-icon-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 8px 12px;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease,
+    transform 140ms ease;
+}
+
+.notification-secondary-button:hover,
+.notification-icon-action:hover {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+.notification-secondary-button:active,
+.notification-icon-action:active {
+  transform: translateY(1px);
+}
+
+.notification-secondary-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.notification-icon-action {
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+}
+
+.notification-threshold-intro {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 3px;
+  padding: 4px 1px;
+  color: var(--text);
+}
+
+.notification-threshold-intro strong {
+  font-size: 14px;
+}
+
+.notification-threshold-intro small {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.notification-settings-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.notification-settings-actions > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+}
+
+.notification-settings-actions > .pollution-email-save {
+  min-width: 220px;
+  background: var(--primary-dark);
+  color: var(--sidebar-text);
+}
+
+.notification-settings-actions > .pollution-email-save:hover:not(:disabled) {
+  background: var(--primary-dark);
+  filter: brightness(1.12);
+}
+
+.notification-settings-actions > .notification-secondary-button {
+  min-width: 180px;
+}
+
+.notification-inline-warning,
+.notification-inline-message {
+  margin: 0;
+  padding: 11px 13px;
+  color: var(--text);
+  background: var(--primary-light);
+  border: 1px solid var(--primary-border);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.notification-inline-warning {
+  color: #854d0e;
+  background: #fffbeb;
+  border-color: #f3d28b;
+}
+
+.notification-inline-message.notification-test-email-error {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+}
+
+@media (max-width: 600px) {
+  .notification-settings-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .notification-settings-actions > button {
+    width: 100%;
+  }
+}
+
+.notification-history-title,
+.notification-history-actions,
+.notification-history-item-title,
+.notification-history-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.notification-history-title {
+  flex-wrap: wrap;
+}
+
+.notification-history-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.notification-unread-count,
+.pollution-history-channel,
+.notification-delivery-pending,
+.notification-delivery-failed {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 3px 8px;
+  color: var(--primary);
+  background: var(--primary-light);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.notification-unread-count {
+  white-space: nowrap;
+}
+
+.notification-delivery-pending {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.notification-delivery-failed {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.notification-empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 32px 18px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.notification-empty-state > span {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+  background: var(--primary-light);
+  border-radius: 14px;
+}
+
+.notification-empty-state strong {
+  color: var(--text);
+}
+
+.notification-empty-state p {
+  max-width: 390px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.pollution-alert-history .pollution-history-item {
+  position: relative;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--card);
+}
+
+.pollution-alert-history .pollution-history-item.is-unread {
+  border-left: 4px solid var(--primary);
+  background: color-mix(in srgb, var(--primary-light) 35%, var(--card));
+}
+
+.notification-history-item-title {
+  flex-wrap: wrap;
+}
+
+.notification-history-item-title > strong {
+  color: var(--text);
+}
+
+.pollution-history-item > small {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-muted);
+}
+
+.pollution-history-item ul {
+  margin-bottom: 0;
+}
+
+:root[data-theme="dark"] .notification-inline-warning {
+  color: #fde68a;
+  background: #3a2f17;
+  border-color: #69501e;
+}
+
+:root[data-theme="dark"] .notification-delivery-pending {
+  color: #fde68a;
+  background: #493919;
+}
+
+:root[data-theme="dark"] .notification-delivery-failed {
+  color: #fecaca;
+  background: #451a1a;
+}
+
+:root[data-theme="dark"] .pollution-alert-history .pollution-history-item {
+  color: var(--text);
+  background: var(--card);
+  border-color: var(--border);
+}
+
+:root[data-theme="dark"] .pollution-alert-history .pollution-history-item.is-unread {
+  background: color-mix(in srgb, var(--primary-light) 55%, var(--card));
+}
+
+@media (max-width: 640px) {
+  .notification-settings {
+    padding: 16px;
+  }
+
+  .notification-location-card {
+    align-items: flex-start;
+  }
+
+  .notification-history-heading {
+    align-items: flex-start;
+  }
+
+  .notification-history-actions {
+    justify-content: flex-start;
+  }
+}
 

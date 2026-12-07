@@ -5,7 +5,7 @@
 1. Open the landing/login page.
 2. Create a new account or sign in.
 3. Open the dashboard overview and show the live AQI summary.
-4. Open Live Air Quality and explain the pollutant readings.
+4. Open Overview to explain the pollutant readings and their relative levels.
 5. Open AQI Forecast and identify the predicted range and uncertainty spread.
 6. Open Historical Data and apply a date range.
 7. Open Pollution Trends and show summaries and daily averages.

@@ -1,0 +1,140 @@
+metadata:
+  generated: "2026-12-02"
+  source_plan: ".github/modernize/health-aware-context/plan.md"
+  target_tasks: ".github/modernize/health-aware-context/.metadata/tasks.json"
+summary:
+  total_plan_items: 10
+  covered_plan_items: 10
+  missing_plan_items: 0
+  coverage_percentage: 100.0
+  total_tasks_generated: 13
+  orphan_tasks: 0
+phases:
+  - phase_id: "Phase-1"
+    phase_name: "Baseline and preservation"
+    items:
+      - item_id: "1.1"
+        description: "Establish the dirty-tree baseline"
+        tasks:
+          - task_id: "T001"
+            description: "Record status, inspect diffs, and run baseline checks without disturbing user edits."
+        notes: ""
+  - phase_id: "Phase-2"
+    phase_name: "Profile contract foundation"
+    items:
+      - item_id: "2.1"
+        description: "Verify profile persistence and compatibility"
+        tasks:
+          - task_id: "T002"
+            description: "Test legacy/expanded profile round-trip, validation, and session ownership."
+        notes: ""
+  - phase_id: "Phase-3"
+    phase_name: "Consistent personalization"
+    items:
+      - item_id: "3.1"
+        description: "Define one consent-safe personalization mapping"
+        tasks:
+          - task_id: "T003"
+            description: "Add shared profile/schedule mapping and threshold parity fixtures."
+        notes: ""
+      - item_id: "3.2"
+        description: "Make recommendations respond to the saved profile"
+        tasks:
+          - task_id: "T004"
+            description: "Add recommendation behavior regression tests."
+          - task_id: "T005"
+            description: "Extend the existing API recommendation policy compatibly."
+        notes: ""
+      - item_id: "3.3"
+        description: "Connect existing recommendation and planner UI"
+        tasks:
+          - task_id: "T006"
+            description: "Send profile values to the existing recommendation API."
+          - task_id: "T007"
+            description: "Align frontend planner policy and tests."
+        notes: ""
+  - phase_id: "Phase-4"
+    phase_name: "Context-aware assistant"
+    items:
+      - item_id: "4.1"
+        description: "Add a bounded, backward-compatible assistant context contract"
+        tasks:
+          - task_id: "T008"
+            description: "Add assistant context route and privacy regression tests."
+          - task_id: "T009"
+            description: "Implement session-scoped profile lookup and safe prompt context."
+        notes: ""
+      - item_id: "4.2"
+        description: "Supply current, forecast, and planned context with explicit profile consent"
+        tasks:
+          - task_id: "T010"
+            description: "Build context from existing APIs and add explicit profile opt-in."
+        notes: ""
+      - item_id: "4.3"
+        description: "Verify assistant context behavior and privacy boundaries"
+        tasks:
+          - task_id: "T011"
+            description: "Test assistant context builder and backend inclusion/exclusion behavior."
+        notes: ""
+  - phase_id: "Phase-5"
+    phase_name: "Connect existing surfaces and validate"
+    items:
+      - item_id: "5.1"
+        description: "Connect alerts and simulator without duplicating health logic"
+        tasks:
+          - task_id: "T012"
+            description: "Integrate saved profile/schedule context with alerts and simulator."
+        notes: ""
+      - item_id: "5.2"
+        description: "Run focused and full regression checks"
+        tasks:
+          - task_id: "T013"
+            description: "Run focused/full validation and update confirmed documentation."
+        notes: ""
+missing_plan_items: []
+orphan_tasks: []
+upstream_trace:
+  - plan_item: "1.1"
+    source_requirements: ["REQ-005", "REQ-006"]
+    tasks: ["T001"]
+    full_trace: "REQ-005,REQ-006 → Phase-1.1 → T001"
+  - plan_item: "2.1"
+    source_requirements: ["REQ-001", "REQ-005", "REQ-006"]
+    tasks: ["T002"]
+    full_trace: "REQ-001,REQ-005,REQ-006 → Phase-2.1 → T002"
+  - plan_item: "3.1"
+    source_requirements: ["REQ-002", "REQ-004", "REQ-005"]
+    tasks: ["T003"]
+    full_trace: "REQ-002,REQ-004,REQ-005 → Phase-3.1 → T003"
+  - plan_item: "3.2"
+    source_requirements: ["REQ-002", "REQ-005", "REQ-006"]
+    tasks: ["T004", "T005"]
+    full_trace: "REQ-002,REQ-005,REQ-006 → Phase-3.2 → T004,T005"
+  - plan_item: "3.3"
+    source_requirements: ["REQ-002", "REQ-004", "REQ-006"]
+    tasks: ["T006", "T007"]
+    full_trace: "REQ-002,REQ-004,REQ-006 → Phase-3.3 → T006,T007"
+  - plan_item: "4.1"
+    source_requirements: ["REQ-003", "REQ-005", "REQ-006"]
+    tasks: ["T008", "T009"]
+    full_trace: "REQ-003,REQ-005,REQ-006 → Phase-4.1 → T008,T009"
+  - plan_item: "4.2"
+    source_requirements: ["REQ-003", "REQ-004", "REQ-005"]
+    tasks: ["T010"]
+    full_trace: "REQ-003,REQ-004,REQ-005 → Phase-4.2 → T010"
+  - plan_item: "4.3"
+    source_requirements: ["REQ-003", "REQ-005", "REQ-006"]
+    tasks: ["T011"]
+    full_trace: "REQ-003,REQ-005,REQ-006 → Phase-4.3 → T011"
+  - plan_item: "5.1"
+    source_requirements: ["REQ-004", "REQ-005"]
+    tasks: ["T012"]
+    full_trace: "REQ-004,REQ-005 → Phase-5.1 → T012"
+  - plan_item: "5.2"
+    source_requirements: ["REQ-001", "REQ-002", "REQ-003", "REQ-004", "REQ-005", "REQ-006"]
+    tasks: ["T013"]
+    full_trace: "REQ-001..REQ-006 → Phase-5.2 → T013"
+validation:
+  passed: true
+  errors: []
+  warnings: []

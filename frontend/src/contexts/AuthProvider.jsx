@@ -44,6 +44,13 @@ export function AuthProvider({ children }) {
     setSessionError("");
   }, []);
 
+  const refreshSession = useCallback(async () => {
+    const response = await getAuthSession();
+    setUser(response.data.user);
+    setSessionError("");
+    return response.data.user;
+  }, []);
+
   const signup = useCallback(async (name, email, password) => {
     const response = await signupRequest(name, email, password);
     setUser(response.data.user);
@@ -56,8 +63,16 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, sessionError, login, signup, logout }),
-    [user, loading, sessionError, login, signup, logout]
+    () => ({
+      user,
+      loading,
+      sessionError,
+      login,
+      signup,
+      logout,
+      refreshSession,
+    }),
+    [user, loading, sessionError, login, signup, logout, refreshSession]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

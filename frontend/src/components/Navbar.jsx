@@ -1,25 +1,26 @@
 import { Link, useLocation } from "react-router-dom";
 import {
   ChevronRight,
-  LogOut,
-  MapPin,
   Menu,
   Moon,
   Sun,
   UserRound,
   X,
+  Bell,
 } from "lucide-react";
 import { PAGE_META } from "../navigation";
+import AirQualityLocationPicker from "./AirQualityLocationPicker";
+import { useUserPreferences } from "../contexts/user-preferences-context";
 
 function Navbar({
   onMenuClick,
   onToggleTheme,
-  onLogout,
   theme,
   user,
   mobileOpen,
 }) {
   const location = useLocation();
+  const { unreadNotificationCount } = useUserPreferences();
   const meta = PAGE_META[location.pathname] || {
     title: "AIGuard AI",
     crumbs: [],
@@ -75,26 +76,35 @@ function Navbar({
       </div>
 
       <div className="topbar-right">
-        <div className="location-chip">
-          <span className="status-dot" aria-hidden="true" />
-          <MapPin size={14} aria-hidden="true" />
-          Bengaluru, India
-        </div>
+        <AirQualityLocationPicker />
 
-        <Link to="/profile" className="profile-link" aria-label="Open health profile">
+        <Link
+          to="/alerts"
+          className="icon-button notification-button"
+          aria-label={
+            unreadNotificationCount > 0
+              ? `Pollution alerts, ${unreadNotificationCount} unread`
+              : "Pollution alerts"
+          }
+          title="Pollution Alerts"
+        >
+          <Bell size={16} aria-hidden="true" />
+          {unreadNotificationCount > 0 && (
+            <span className="notification-bell-count" aria-hidden="true">
+              {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
+            </span>
+          )}
+        </Link>
+
+        <Link
+          to="/profile"
+          className="profile-link"
+          aria-label="Open Profile & Settings"
+        >
           <UserRound size={16} aria-hidden="true" />
-          Health profile
+          Profile &amp; Settings
         </Link>
         <span className="topbar-user-name">{user?.name}</span>
-        <button
-          type="button"
-          className="icon-button logout-button"
-          onClick={onLogout}
-          aria-label="Sign out"
-          title="Sign out"
-        >
-          <LogOut size={16} aria-hidden="true" />
-        </button>
       </div>
     </header>
   );

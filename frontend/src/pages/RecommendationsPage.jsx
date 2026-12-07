@@ -5,8 +5,8 @@ function RecommendationsPage() {
   return (
     <div>
       <PageHeader
-        title="Health-aware recommendations"
-        description="Activity guidance combines live AQI, your account's saved health profile, and the planned duration."
+        title="Health Recommendations"
+        description="Guidance for your selected activity and duration."
       />
       <Recommendations />
     </div>

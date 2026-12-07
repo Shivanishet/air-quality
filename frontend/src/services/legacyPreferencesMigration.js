@@ -8,7 +8,7 @@ export const LEGACY_PREFERENCE_KEYS = Object.freeze({
 
 const HEALTH_PROFILE_VALUES = {
   age_group: ["under_18", "18_60", "above_60"],
-  respiratory_sensitivity: ["none", "asthma", "allergies"],
+  respiratory_sensitivity: ["unknown", "none", "asthma", "allergies"],
   activity_level: ["low", "moderate", "high"],
 };
 const VALID_ACTIVITIES = ["walking", "running", "cycling", "outdoor_work"];
