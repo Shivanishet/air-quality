@@ -7,11 +7,13 @@ import joblib
 import requests
 import os
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import uuid
 
 from auth import auth_blueprint, is_current_session
+from email_webhooks import email_webhooks_blueprint
 from database.connection import check_database_connection, get_database
 from user_preferences import (
     _validate_health_profile,
@@ -80,6 +82,7 @@ if frontend_origin:
 
 app.register_blueprint(auth_blueprint)
 app.register_blueprint(user_preferences_blueprint)
+app.register_blueprint(email_webhooks_blueprint)
 
 
 @app.before_request
@@ -88,6 +91,7 @@ def require_signed_in_user():
         request.path.startswith("/api/")
         and request.method != "OPTIONS"
         and request.path not in {"/api/health", "/api/database/health"}
+        and request.path != "/api/webhooks/resend"
         and request.blueprint != "auth"
     ):
         if not session.get("user_id"):
@@ -2474,8 +2478,30 @@ def pollution_trends():
 def personalized_activity_threshold():
     data = request.get_json(silent=True) or {}
     activity = data.get("activity", "walking")
-    if activity not in {"walking", "running", "cycling", "outdoor_work", "indoor"}:
+    if activity not in {
+        "walking", "running", "cycling", "outdoor_work",
+        "jogging", "outdoor_exercise", "indoor", "custom",
+    }:
         return jsonify({"error": "Invalid activity."}), 400
+    custom_activity_intensity = data.get("custom_activity_intensity")
+    custom_activity_setting = data.get("custom_activity_setting")
+    if activity == "custom":
+        if (
+            custom_activity_intensity is not None
+            and (
+                not isinstance(custom_activity_intensity, str)
+                or custom_activity_intensity not in {"light", "moderate", "vigorous"}
+            )
+        ):
+            return jsonify({"error": "Invalid custom activity intensity."}), 400
+        if (
+            custom_activity_setting is not None
+            and (
+                not isinstance(custom_activity_setting, str)
+                or custom_activity_setting not in {"indoor", "outdoor"}
+            )
+        ):
+            return jsonify({"error": "Invalid custom activity setting."}), 400
 
     raw_duration = data.get("duration_minutes", 30)
     try:
@@ -2509,14 +2535,23 @@ def personalized_activity_threshold():
         activity,
         profile,
         int(duration),
+        custom_activity_intensity,
+        custom_activity_setting,
     )
     return jsonify({
         "activity": activity,
         "duration_minutes": int(duration),
         "recommended_aqi_threshold": threshold,
         "planning_boundary_note": (
-            "An activity-planning aid based on AQI category breakpoints, "
-            "not a medical safety cutoff."
+            "The general reference is the US EPA AQI Moderate category upper "
+            "break (100); profiles indicating greater sensitivity use the "
+            "Good category upper break (50). These are not medical cutoffs."
+            if threshold is not None
+            else (
+                "Outdoor AQI cannot assess indoor air quality."
+                if activity == "indoor" or custom_activity_setting == "indoor"
+                else "A custom activity setting and intensity are required for an AQI planning reference."
+            )
         ),
         "guidance_type": (
             "personalized" if completion["essential_complete"] else "general"
@@ -2672,6 +2707,8 @@ def health_recommendations():
             "running",
             "cycling",
             "outdoor_work",
+            "jogging",
+            "outdoor_exercise",
             "indoor",
             "custom",
         ]
@@ -2682,6 +2719,8 @@ def health_recommendations():
                 "allowed_activities": allowed_activities
             }), 400
         custom_activity_name = None
+        custom_activity_intensity = None
+        custom_activity_setting = None
         if activity == "custom":
             raw_custom_activity_name = data.get("custom_activity_name")
             if (
@@ -2697,6 +2736,24 @@ def health_recommendations():
                     )
                 }), 400
             custom_activity_name = raw_custom_activity_name.strip()
+            custom_activity_intensity = data.get("custom_activity_intensity")
+            custom_activity_setting = data.get("custom_activity_setting")
+            if (
+                custom_activity_intensity is not None
+                and (
+                    not isinstance(custom_activity_intensity, str)
+                    or custom_activity_intensity not in {"light", "moderate", "vigorous"}
+                )
+            ):
+                return jsonify({"error": "Invalid custom activity intensity."}), 400
+            if (
+                custom_activity_setting is not None
+                and (
+                    not isinstance(custom_activity_setting, str)
+                    or custom_activity_setting not in {"indoor", "outdoor"}
+                )
+            ):
+                return jsonify({"error": "Invalid custom activity setting."}), 400
 
         recent = fetch_live_data(
             location["latitude"],
@@ -2746,6 +2803,20 @@ def health_recommendations():
             if numeric_duration.is_integer()
             else numeric_duration
         )
+        planned_date = data.get("planned_date")
+        if planned_date is not None and (
+            not isinstance(planned_date, str)
+            or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", planned_date)
+        ):
+            return jsonify({"error": "planned_date must use YYYY-MM-DD."}), 400
+        planning_boundary = data.get("planning_boundary")
+        if planning_boundary is not None:
+            try:
+                planning_boundary = float(planning_boundary)
+            except (TypeError, ValueError):
+                return jsonify({"error": "planning_boundary must be an AQI value."}), 400
+            if not np.isfinite(planning_boundary) or not 0 <= planning_boundary <= 500:
+                return jsonify({"error": "planning_boundary must be between 0 and 500 AQI."}), 400
 
         preferences, error_response = load_personalization_preferences()
         if error_response:
@@ -2784,6 +2855,8 @@ def health_recommendations():
             profile=health_profile,
             pollutants=pollutant_readings,
             custom_activity_name=custom_activity_name,
+            custom_activity_intensity=custom_activity_intensity,
+            custom_activity_setting=custom_activity_setting,
         )
 
         return jsonify({
@@ -2803,13 +2876,22 @@ def health_recommendations():
             "activity": activity,
 
             "activity_duration_minutes": duration_minutes,
+            "planned_date": planned_date,
+            "planning_boundary": (
+                planning_boundary
+                if planning_boundary is not None
+                else activity_info["recommended_aqi_threshold"]
+            ),
             "custom_activity_name": custom_activity_name,
+            "custom_activity_intensity": custom_activity_intensity,
+            "custom_activity_setting": custom_activity_setting,
 
             "alert": activity_info["alert"],
 
             "health_message": category_info["health_message"],
 
             "activity_suggestion": activity_info["activity_suggestion"],
+            "activity_characteristics": activity_info["activity_characteristics"],
 
             "recommendations": activity_info["recommendations"],
 

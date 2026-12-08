@@ -3,6 +3,16 @@ import { Bell, Mail, Monitor } from "lucide-react";
 import { useUserPreferences } from "../../contexts/user-preferences-context";
 import NotificationToggle from "./NotificationToggle";
 
+const THRESHOLD_LABELS = {
+  aqi: "AQI",
+  pm2_5: "PM2.5",
+  pm10: "PM10",
+  carbon_monoxide: "Carbon monoxide",
+  nitrogen_dioxide: "Nitrogen dioxide",
+  sulphur_dioxide: "Sulphur dioxide",
+  ozone: "Ozone",
+};
+
 const DEFAULT_PREFERENCES = {
   aqi: { enabled: true, threshold: 100 },
   pollutants: {
@@ -32,6 +42,9 @@ export default function NotificationPreferencesControl() {
     emailVerified,
     emailAlertStatus,
     emailDeliveryConfigured,
+    aqiReportEmailsEnabled,
+    aqiReportEmailsEnabledConfigured,
+    aqiReportEmailStatus,
     emailAlertPreferences,
     emailAlertPreferencesConfigured,
     monitoringLocation,
@@ -42,6 +55,7 @@ export default function NotificationPreferencesControl() {
     savePollutionAlertsEnabled,
     savePollutionBrowserAlertsEnabled,
     savePollutionEmailAlertSettings,
+    saveAqiReportEmailSettings,
   } = useUserPreferences();
   const [permission, setPermission] = useState(getPermission);
   const [saving, setSaving] = useState("");
@@ -61,6 +75,8 @@ export default function NotificationPreferencesControl() {
         await savePollutionAlertsEnabled(patch.value);
       } else if (channel === "browser") {
         await savePollutionBrowserAlertsEnabled(patch.browser);
+      } else if (channel === "aqi-report") {
+        await saveAqiReportEmailSettings(patch.value);
       } else {
         await savePollutionEmailAlertSettings({
           enabled: patch.value,
@@ -70,7 +86,7 @@ export default function NotificationPreferencesControl() {
             : null,
         });
       }
-      setMessage(`${channel === "browser" ? "Browser" : channel === "email" ? "Email" : "In-app"} preference saved.`);
+      setMessage(`${channel === "browser" ? "Browser" : channel === "email" ? "Pollution alert email" : channel === "aqi-report" ? "Three-hour AQI report email" : "In-app"} preference saved.`);
       return true;
     } catch (error) {
       setMessage(
@@ -134,7 +150,7 @@ export default function NotificationPreferencesControl() {
         },
         {
           key: "email",
-          title: "Email notifications",
+          title: "Pollution alert emails",
           detail: !emailVerified
             ? "Email notifications are disabled until your account email is verified."
             : !emailDeliveryConfigured
@@ -147,6 +163,16 @@ export default function NotificationPreferencesControl() {
           icon: Mail,
           enabled: emailAlertsEnabled,
           configured: emailAlertsEnabledConfigured,
+        },
+        {
+          key: "aqi-report",
+          title: "Three-hour AQI report emails",
+          detail: !emailVerified
+            ? "AQI report emails are disabled until your account email is verified."
+            : "Automatic location-specific AQI report every three hours.",
+          icon: Mail,
+          enabled: aqiReportEmailsEnabled,
+          configured: aqiReportEmailsEnabledConfigured,
         },
         {
           key: "browser",
@@ -164,7 +190,9 @@ export default function NotificationPreferencesControl() {
         },
       ].map(({ key, title, detail, icon: Icon, enabled, configured }) => {
         const effectiveEnabled =
-          key === "email" && !emailVerified ? false : enabled;
+          (key === "email" || key === "aqi-report") && !emailVerified
+            ? false
+            : enabled;
         const status = !configured
           ? "Not provided"
           : key === "email"
@@ -173,6 +201,12 @@ export default function NotificationPreferencesControl() {
             : emailDeliveryReady
               ? "ON · delivery ready"
               : "ON · delivery paused"
+          : key === "aqi-report"
+            ? !effectiveEnabled
+              ? !emailVerified ? "OFF · verification required" : "OFF"
+              : emailDeliveryConfigured
+                ? "ON"
+                : "ON · delivery paused"
           : key === "browser"
             ? !enabled
               ? "OFF"
@@ -198,6 +232,16 @@ export default function NotificationPreferencesControl() {
                   : workerStatus?.status !== "active"
                     ? "The email delivery worker is not reporting active."
                     : "Resend is configured for pollution threshold alerts."
+          : key === "aqi-report"
+            ? !configured
+              ? "No saved preference yet."
+              : !emailVerified
+                ? "AQI report emails are disabled until your account email is verified."
+                : !enabled
+                  ? "Three-hour AQI report delivery is off."
+                  : !emailDeliveryConfigured
+                    ? "Resend credentials or sender configuration are unavailable."
+                    : "A location-specific US AQI report is sent every three hours."
           : key === "browser"
             ? permission === "unsupported"
               ? "Not supported by this browser."
@@ -216,11 +260,15 @@ export default function NotificationPreferencesControl() {
           <small className="notification-channel-detail">{channelDetail}</small>
           </div>
           <NotificationToggle
-            checked={configured && enabled && (key !== "email" || emailVerified)}
+            checked={
+              configured &&
+              enabled &&
+              ((key !== "email" && key !== "aqi-report") || emailVerified)
+            }
             ariaLabel={`${title} preference`}
             disabled={
               Boolean(saving) ||
-              (key === "email" && !emailVerified) ||
+              ((key === "email" || key === "aqi-report") && !emailVerified) ||
               (key === "browser" && permission === "unsupported" && !enabled)
             }
             onChange={(checked) => key === "browser"
@@ -244,7 +292,7 @@ export default function NotificationPreferencesControl() {
                   : [[group, settings]];
                 return rows.map(([name, preference]) => (
                   <div className="notification-saved-threshold-row" key={name}>
-                    <span>{name.replace(/_/g, " ")}</span>
+                    <span>{THRESHOLD_LABELS[name] || name.replace(/_/g, " ")}</span>
                     <strong>
                       {preference?.enabled === true
                         ? "ON"

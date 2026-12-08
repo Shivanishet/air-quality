@@ -269,6 +269,9 @@ export function buildWeeklyScheduleRecommendations(
       if (entry.activity === "custom") {
         return { ...base, status: "unclassified" };
       }
+      if (entry.activity === "indoor") {
+        return { ...base, status: "indoor_not_assessed" };
+      }
 
       const key = `${entry.activity}:${entry.duration_minutes}`;
       const threshold = thresholdData[key]?.recommended_aqi_threshold;

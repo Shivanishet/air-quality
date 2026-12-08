@@ -56,6 +56,7 @@ export function normalizeSelectedLocation(location, selectionType) {
     timezone: location.timezone || "auto",
     source: type === "gps" ? "device" : "manual",
     selectionType: type,
+    locationMode: type === "gps" ? "current" : "manual",
     updatedAt: new Date().toISOString(),
   };
 }
@@ -116,6 +117,7 @@ export function createLocationFromCity(city) {
     longitude: Number(city.longitude),
     timezone: city.timezone || "auto",
     source: "manual",
+    locationMode: "manual",
   };
 }
 
@@ -186,7 +188,10 @@ export function buildLocationContext(location, current) {
   const lines = [`Selected air-quality area: ${place}.`];
   if (!current) {
     lines.push("Current AQI readings are unavailable and are not included.");
-  } else if (current.data_status !== "current") {
+  } else if (
+    current.data_status !== undefined &&
+    current.data_status !== "current"
+  ) {
     lines.push(
       "The latest AQI readings are outdated, so they are not included."
     );

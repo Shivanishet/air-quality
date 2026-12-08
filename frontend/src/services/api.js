@@ -130,6 +130,9 @@ export const savePollutionBrowserAlertsEnabled = (enabled) =>
 export const savePollutionEmailAlertSettings = (settings) =>
   api.put("/preferences/pollution-alerts/email-settings", settings);
 
+export const saveAqiReportEmailSettings = (enabled) =>
+  api.put("/preferences/pollution-alerts/aqi-report-email-settings", { enabled });
+
 export const savePollutionNotificationSettings = (settings) =>
   api.put("/preferences/pollution-alerts/notification-settings", settings);
 
@@ -226,24 +229,52 @@ export const getHealthAwareRecommendations = (
   activity,
   durationMinutes = 30,
   location,
-  customActivityName
+  customActivityName,
+  plannedDate,
+  planningBoundary,
+  customActivityIntensity,
+  customActivitySetting
 ) =>
   api.post("/recommendations", {
     activity,
     duration_minutes: durationMinutes,
+    ...(plannedDate ? { planned_date: plannedDate } : {}),
+    ...(Number.isFinite(Number(planningBoundary))
+      ? { planning_boundary: Number(planningBoundary) }
+      : {}),
     ...(activity === "custom"
-      ? { custom_activity_name: customActivityName }
+      ? {
+          custom_activity_name: customActivityName,
+          ...(customActivityIntensity
+            ? { custom_activity_intensity: customActivityIntensity }
+            : {}),
+          ...(customActivitySetting
+            ? { custom_activity_setting: customActivitySetting }
+            : {}),
+        }
       : {}),
     ...getLocationParams(location),
   });
 
 export const getPersonalizedActivityThreshold = (
   activity,
-  durationMinutes
+  durationMinutes,
+  customActivityIntensity,
+  customActivitySetting
 ) =>
   api.post("/personalization/activity-threshold", {
     activity,
     duration_minutes: durationMinutes,
+    ...(activity === "custom"
+      ? {
+          ...(customActivityIntensity
+            ? { custom_activity_intensity: customActivityIntensity }
+            : {}),
+          ...(customActivitySetting
+            ? { custom_activity_setting: customActivitySetting }
+            : {}),
+        }
+      : {}),
   });
 
 export const getPersonalizedAlerts = (aqi, pollutants) =>

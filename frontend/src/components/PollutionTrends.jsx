@@ -121,8 +121,9 @@ function PollutionTrends() {
 
       <div className="trend-date-filter">
         <div>
-          <label>Start date</label>
+          <label htmlFor="trends-start-date">Start date</label>
           <input
+            id="trends-start-date"
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
@@ -130,15 +131,16 @@ function PollutionTrends() {
         </div>
 
         <div>
-          <label>End date</label>
+          <label htmlFor="trends-end-date">End date</label>
           <input
+            id="trends-end-date"
             type="date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
           />
         </div>
 
-        <button onClick={loadTrends} disabled={loading}>
+        <button type="button" onClick={loadTrends} disabled={loading}>
           {loading ? "Analyzing..." : "Analyze Trends"}
         </button>
       </div>

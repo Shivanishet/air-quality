@@ -618,7 +618,7 @@ def _deliver_alert(
         event["_id"],
     )
     try:
-        sender(
+        provider_response = sender(
             user_id,
             subject,
             html_body,
@@ -670,6 +670,11 @@ def _deliver_alert(
             "status": "sent",
             "sent_at": now,
             "condition_active": True,
+            "provider_id": (
+                provider_response.get("id")
+                if isinstance(provider_response, dict)
+                else None
+            ),
         }},
     )
     _record_history_once(

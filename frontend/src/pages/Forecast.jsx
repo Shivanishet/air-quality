@@ -65,7 +65,7 @@ function Forecast() {
   }
 
   return (
-    <div>
+    <div className="page-stack">
       <PageHeader
         title="AQI Forecast"
         description={`Hourly AQI estimates for ${selectedLocation.name}.`}
@@ -81,7 +81,7 @@ function Forecast() {
       )}
 
       {stats && (
-        <div className="stat-grid" style={{ marginBottom: 16 }}>
+        <div className="stat-grid">
           <StatCard label="Highest predicted AQI" value={stats.high.toFixed(1)} />
           <StatCard label="Lowest predicted AQI" value={stats.low.toFixed(1)} />
           <StatCard
@@ -105,8 +105,8 @@ function Forecast() {
         <>
           <ForecastChart data={forecast} />
 
-          <div className="surface-card" style={{ marginTop: 16 }}>
-            <h2 style={{ marginTop: 0 }}>Activity Guidance From This Forecast</h2>
+          <div className="surface-card">
+            <h2 className="surface-card-title">Activity Guidance From This Forecast</h2>
             <p>
               Based on the highest predicted AQI of{" "}
               <strong>{stats.high.toFixed(1)}</strong>{" "}
@@ -115,8 +115,8 @@ function Forecast() {
             <p>{getForecastActivityGuidance(stats.high)}</p>
           </div>
 
-          <div className="surface-card" style={{ marginTop: 16 }}>
-            <h2 style={{ marginTop: 0 }}>Hourly Predictions</h2>
+          <div className="surface-card">
+            <h2 className="surface-card-title">Hourly Predictions</h2>
             <div
               className="table-responsive"
               role="region"

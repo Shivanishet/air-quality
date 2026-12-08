@@ -32,15 +32,6 @@ const DEFAULT_EMAIL_ALERT_PREFERENCES = {
     ozone: { enabled: true, threshold: 100 },
   },
 };
-const POLLUTANT_LABELS = {
-  pm2_5: "PM2.5 (µg/m³)",
-  pm10: "PM10 (µg/m³)",
-  carbon_monoxide: "Carbon monoxide (µg/m³)",
-  nitrogen_dioxide: "Nitrogen dioxide (µg/m³)",
-  sulphur_dioxide: "Sulphur dioxide (µg/m³)",
-  ozone: "Ozone (µg/m³)",
-};
-
 function getDefaultEmailPreferences(preferences) {
   return {
     aqi: { ...DEFAULT_EMAIL_ALERT_PREFERENCES.aqi, ...preferences?.aqi },
@@ -645,102 +636,6 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
                 </p>
               )}
 
-              <div className="pollution-email-thresholds">
-                <div className="notification-threshold-intro">
-                  <strong>AQI &amp; pollutant thresholds</strong>
-                  <small>
-                    These thresholds apply to both enabled channels.
-                  </small>
-                </div>
-                <label className="pollution-email-threshold">
-                  <span>
-                    <input
-                      type="checkbox"
-                      checked={emailDraft.preferences.aqi.enabled}
-                      disabled={emailSettingsSaving}
-                      onChange={(event) => updateEmailDraft((previous) => ({
-                        ...previous,
-                        preferences: {
-                          ...previous.preferences,
-                          aqi: {
-                            ...previous.preferences.aqi,
-                            enabled: event.target.checked,
-                          },
-                        },
-                      }))}
-                    />
-                    AQI exceeds
-                  </span>
-                  <input
-                    type="number"
-                    min="0"
-                    max="500"
-                    step="1"
-                    value={emailDraft.preferences.aqi.threshold}
-                    aria-label="AQI email alert threshold"
-                    disabled={emailSettingsSaving}
-                    onChange={(event) => updateEmailDraft((previous) => ({
-                      ...previous,
-                      preferences: {
-                        ...previous.preferences,
-                        aqi: {
-                          ...previous.preferences.aqi,
-                          threshold: event.target.value,
-                        },
-                      },
-                    }))}
-                  />
-                </label>
-                {Object.entries(emailDraft.preferences.pollutants).map(
-                  ([key, setting]) => (
-                    <label className="pollution-email-threshold" key={key}>
-                      <span>
-                        <input
-                          type="checkbox"
-                          checked={setting.enabled}
-                          disabled={emailSettingsSaving}
-                          onChange={(event) => updateEmailDraft((previous) => ({
-                            ...previous,
-                            preferences: {
-                              ...previous.preferences,
-                              pollutants: {
-                                ...previous.preferences.pollutants,
-                                [key]: {
-                                  ...previous.preferences.pollutants[key],
-                                  enabled: event.target.checked,
-                                },
-                              },
-                            },
-                          }))}
-                        />
-                        {POLLUTANT_LABELS[key]} exceeds
-                      </span>
-                      <input
-                        type="number"
-                        min="0"
-                        max="100000"
-                        step="any"
-                        value={setting.threshold}
-                        aria-label={`${POLLUTANT_LABELS[key]} email alert threshold`}
-                        disabled={emailSettingsSaving}
-                        onChange={(event) => updateEmailDraft((previous) => ({
-                          ...previous,
-                          preferences: {
-                            ...previous.preferences,
-                            pollutants: {
-                              ...previous.preferences.pollutants,
-                              [key]: {
-                                ...previous.preferences.pollutants[key],
-                                threshold: event.target.value,
-                              },
-                            },
-                          },
-                        }))}
-                      />
-                    </label>
-                  )
-                )}
-              </div>
               <div className="notification-settings-actions">
                 {(emailSettingsDirty ||
                   currentEmailSettingsSaveState === "saved") && (

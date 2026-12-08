@@ -47,6 +47,7 @@ test("manual city selection retains coordinates and uses a coordinate timezone",
       longitude: 76.6394,
       timezone: "Asia/Kolkata",
       source: "manual",
+      locationMode: "manual",
     }
   );
 });
@@ -60,6 +61,7 @@ test("shared locations retain GPS/manual type, update time, and account scope", 
 
   assert.equal(gps.source, "device");
   assert.equal(gps.selectionType, "gps");
+  assert.equal(gps.locationMode, "current");
   assert.equal(Number.isFinite(Date.parse(gps.updatedAt)), true);
   assert.deepEqual(
     parseStoredSelectedLocation(JSON.stringify(gps)),

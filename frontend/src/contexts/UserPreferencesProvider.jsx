@@ -35,6 +35,7 @@ import {
   savePollutionAlertsEnabled as savePollutionAlertsEnabledRequest,
   savePollutionBrowserAlertsEnabled as savePollutionBrowserAlertsEnabledRequest,
   savePollutionEmailAlertSettings as savePollutionEmailAlertSettingsRequest,
+  saveAqiReportEmailSettings as saveAqiReportEmailSettingsRequest,
   savePollutionNotificationSettings as savePollutionNotificationSettingsRequest,
 } from "../services/api";
 import { useAuth } from "./useAuth";
@@ -44,6 +45,7 @@ import {
   parseStoredSelectedLocation,
   resolveAirQualityLocation,
   selectedLocationStorageKey,
+  getCurrentBrowserPosition,
 } from "../utils/location";
 
 function readStoredLocation(storageKey) {
@@ -101,6 +103,9 @@ export function UserPreferencesProvider({ children }) {
     registeredEmail: null,
     emailVerified: false,
     emailAlertStatus: "disabled",
+    aqiReportEmailsEnabled: false,
+    aqiReportEmailsEnabledConfigured: false,
+    aqiReportEmailStatus: null,
     emailDeliveryStatus: null,
     emailDeliveryConfigured: false,
     workerStatus: { status: "unavailable" },
@@ -126,6 +131,7 @@ export function UserPreferencesProvider({ children }) {
   const locationUpdateId = useRef(0);
   const activityPreferencesRequestId = useRef(0);
   const notificationsRefreshInFlight = useRef(false);
+  const locationRestoreInFlight = useRef("");
 
   useEffect(() => {
     locationUpdateId.current += 1;
@@ -170,9 +176,18 @@ export function UserPreferencesProvider({ children }) {
         storageKey,
         active: selectionType === "gps",
       });
+      if (selectionType === "gps" && user) {
+        void saveAirQualityLocationRequest(saved).catch((error) => {
+          console.error("Could not persist the current location mode:", error);
+          setLocationPersistenceError({
+            storageKey,
+            error: "Current location is active for this session, but could not be saved.",
+          });
+        });
+      }
       return saved;
     },
-    [persistSelectedLocation, storageKey]
+    [persistSelectedLocation, storageKey, user]
   );
 
   const deactivateCurrentLocation = useCallback(() => {
@@ -355,6 +370,18 @@ export function UserPreferencesProvider({ children }) {
           alertsResult.status === "fulfilled"
             ? alertsResult.value.data.email_alert_status
             : "disabled",
+        aqiReportEmailsEnabled:
+          alertsResult.status === "fulfilled"
+            ? alertsResult.value.data.aqi_report_emails_enabled
+            : false,
+        aqiReportEmailsEnabledConfigured:
+          alertsResult.status === "fulfilled"
+            ? alertsResult.value.data.aqi_report_emails_enabled_configured === true
+            : false,
+        aqiReportEmailStatus:
+          alertsResult.status === "fulfilled"
+            ? alertsResult.value.data.aqi_report_email_status
+            : null,
         emailDeliveryStatus:
           alertsResult.status === "fulfilled"
             ? alertsResult.value.data.email_delivery_status
@@ -808,6 +835,33 @@ export function UserPreferencesProvider({ children }) {
     [user]
   );
 
+  const saveAqiReportEmailSettings = useCallback(
+    async (enabled) => {
+      if (!user) {
+        throw new Error("Sign in to save AQI report email settings.");
+      }
+      const response = await saveAqiReportEmailSettingsRequest(enabled);
+      setState((previous) => {
+        if (previous.user !== user) return previous;
+        return {
+          ...previous,
+          aqiReportEmailsEnabled:
+            response.data.aqi_report_emails_enabled,
+          aqiReportEmailsEnabledConfigured: true,
+          aqiReportEmailStatus:
+            response.data.aqi_report_email_status,
+          registeredEmail: response.data.registered_email,
+          emailVerified: response.data.email_verified,
+          emailDeliveryConfigured:
+            response.data.email_delivery_configured === true,
+          alertsError: "",
+        };
+      });
+      return response.data;
+    },
+    [user]
+  );
+
   const savePollutionNotificationSettings = useCallback(
     async (settings) => {
       if (!user) {
@@ -1020,6 +1074,66 @@ export function UserPreferencesProvider({ children }) {
   const currentLocationActive =
     currentLocationState.storageKey === storageKey &&
     currentLocationState.active;
+  const airQualityLocationLoading = Boolean(user) && (
+    currentUserState === null ||
+    currentUserState.airQualityLocationLoading
+  );
+  useEffect(() => {
+    if (
+      !user ||
+      airQualityLocationLoading ||
+      locationRestoreInFlight.current === storageKey
+    ) {
+      return undefined;
+    }
+    const backendLocation = currentUserState?.airQualityLocation;
+    const locationMode =
+      backendLocation?.location_mode ||
+      storedLocation?.locationMode ||
+      (storedLocation?.source === "device" ? "current" : null);
+    if (locationMode !== "current" || selectedLocation.source !== "device") {
+      return undefined;
+    }
+    locationRestoreInFlight.current = storageKey;
+    setCurrentLocationState({ storageKey, active: true });
+    let active = true;
+    getCurrentBrowserPosition(window.navigator.geolocation, { maximumAge: 300000 })
+      .then((position) => {
+        if (!active) return;
+        const refreshed = {
+          ...selectedLocation,
+          name: "My current location",
+          latitude: position.latitude,
+          longitude: position.longitude,
+          timezone:
+            Intl.DateTimeFormat().resolvedOptions().timeZone ||
+            selectedLocation.timezone ||
+            "UTC",
+          source: "device",
+          locationMode: "current",
+        };
+        updateSelectedLocation(refreshed, "gps");
+      })
+      .catch((error) => {
+        if (!active) return;
+        setLocationPersistenceError({
+          storageKey,
+          error: error.message,
+        });
+        setCurrentLocationState({ storageKey, active: false });
+      });
+    return () => {
+      active = false;
+    };
+  }, [
+    airQualityLocationLoading,
+    currentUserState,
+    selectedLocation,
+    storageKey,
+    storedLocation,
+    updateSelectedLocation,
+    user,
+  ]);
   const value = useMemo(
     () => ({
       healthProfile: currentUserState?.healthProfile || null,
@@ -1033,10 +1147,7 @@ export function UserPreferencesProvider({ children }) {
       selectedLocationSource,
       currentLocationActive,
       selectedLocationPersistenceError,
-      airQualityLocationLoading: Boolean(user) && (
-        currentUserState === null ||
-        currentUserState.airQualityLocationLoading
-      ),
+      airQualityLocationLoading,
       airQualityLocationError:
         currentUserState?.airQualityLocationError || "",
       profilePromptDismissed:
@@ -1081,6 +1192,12 @@ export function UserPreferencesProvider({ children }) {
       emailVerified: currentUserState?.emailVerified ?? false,
       emailAlertStatus:
         currentUserState?.emailAlertStatus || "disabled",
+      aqiReportEmailsEnabled:
+        currentUserState?.aqiReportEmailsEnabled ?? false,
+      aqiReportEmailsEnabledConfigured:
+        currentUserState?.aqiReportEmailsEnabledConfigured ?? false,
+      aqiReportEmailStatus:
+        currentUserState?.aqiReportEmailStatus || null,
       emailDeliveryStatus: currentUserState?.emailDeliveryStatus || null,
       emailDeliveryConfigured:
         currentUserState?.emailDeliveryConfigured ?? false,
@@ -1115,6 +1232,7 @@ export function UserPreferencesProvider({ children }) {
       savePollutionAlertsEnabled,
       savePollutionBrowserAlertsEnabled,
       savePollutionEmailAlertSettings,
+      saveAqiReportEmailSettings,
       savePollutionNotificationSettings,
       markPollutionNotificationRead,
       markAllPollutionNotificationsRead,
@@ -1135,6 +1253,7 @@ export function UserPreferencesProvider({ children }) {
       markAllPollutionNotificationsRead,
       markPollutionNotificationRead,
       currentUserState,
+      airQualityLocationLoading,
       deletePollutionAlertHistoryEntry,
       recordPollutionAlertEvent,
       resetAirQualityLocation,
@@ -1156,6 +1275,7 @@ export function UserPreferencesProvider({ children }) {
       savePollutionAlertsEnabled,
       savePollutionBrowserAlertsEnabled,
       savePollutionEmailAlertSettings,
+      saveAqiReportEmailSettings,
       savePollutionNotificationSettings,
       sendPollutionAlertTestEmail,
       refreshPollutionNotifications,

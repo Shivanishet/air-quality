@@ -1,29 +1,23 @@
 :root {
-  --heading-size-1: clamp(1.75rem, 2.5vw, 2.125rem);
-  --heading-size-2: clamp(1.375rem, 2vw, 1.75rem);
-  --heading-size-3: clamp(1.125rem, 1.5vw, 1.375rem);
-  --heading-size-4: 1.125rem;
-  --heading-size-5: 1.0625rem;
-  --heading-size-6: 0.9375rem;
+  --heading-size-1: clamp(1.625rem, 2.4vw, 2.0625rem);
+  --heading-size-2: clamp(1.25rem, 1.8vw, 1.5625rem);
+  --heading-size-3: clamp(1.0625rem, 1.4vw, 1.25rem);
+  --heading-size-4: 1rem;
+  --heading-size-5: 0.9375rem;
+  --heading-size-6: 0.875rem;
 }
 
 #root :is(h1, h2, h3, h4, h5, h6, [role="heading"]) {
   font-weight: 700;
-  text-transform: capitalize;
 }
 
 #root :is(details > summary, fieldset > legend) {
-  font-weight: 700;
-}
-
-#root details > summary,
-#root fieldset > legend {
-  text-transform: capitalize;
+  font-weight: 600;
 }
 
 #root details > summary {
-  font-size: 0.96rem;
-  line-height: 1.35;
+  font-size: 0.9375rem;
+  line-height: 1.4;
 }
 
 #root h1 {

@@ -60,6 +60,11 @@ function Navbar({
             </span>
           ))}
         </nav>
+      </div>
+
+      <div className="topbar-right">
+        <AirQualityLocationPicker />
+
         <button
           type="button"
           className="icon-button theme-toggle"
@@ -73,10 +78,6 @@ function Navbar({
             <Moon size={17} aria-hidden="true" />
           )}
         </button>
-      </div>
-
-      <div className="topbar-right">
-        <AirQualityLocationPicker />
 
         <Link
           to="/alerts"

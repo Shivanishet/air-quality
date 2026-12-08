@@ -60,6 +60,12 @@
   color: var(--sidebar-muted);
 }
 
+.sidebar.collapsed .sidebar-brand {
+  justify-content: center;
+  padding-inline: 0;
+  gap: 0;
+}
+
 .sidebar.collapsed .sidebar-brand-title,
 .sidebar.collapsed .sidebar-brand p,
 .sidebar.collapsed .nav-label,
@@ -158,16 +164,17 @@
 .topbar {
   height: var(--topbar-height);
   flex: 0 0 auto;
-  background: var(--card);
+  background: color-mix(in srgb, var(--card) 92%, transparent);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 24px;
+  gap: 12px;
+  padding: 0 clamp(14px, 3vw, 36px);
   position: sticky;
   top: 0;
   z-index: 30;
-  box-shadow: 0 2px 12px rgba(20, 60, 42, 0.04);
+  box-shadow: 0 2px 10px rgba(20, 60, 42, 0.035);
   backdrop-filter: blur(14px);
 }
 
@@ -183,10 +190,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border: 1px solid var(--border);
-  border-radius: 11px;
+  border-radius: var(--radius-sm);
   flex: 0 0 auto;
   background: var(--card);
   color: var(--text);
@@ -206,28 +213,43 @@
   min-width: 0;
   font-size: 14px;
   color: var(--text-muted);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
-.breadcrumb > a,
+.breadcrumb > a {
+  flex: 0 0 auto;
+}
+
 .breadcrumb > span {
   min-width: 0;
+  overflow: hidden;
 }
 
 .breadcrumb-current {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+}
+
+.breadcrumb-current svg {
+  flex: 0 0 auto;
 }
 
 .breadcrumb-current strong {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .breadcrumb a {
   text-decoration: none;
-  color: var(--teal);
+  color: var(--text-muted);
+}
+
+.breadcrumb a:hover {
+  color: var(--primary);
 }
 
 .breadcrumb strong {
@@ -238,7 +260,7 @@
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   flex: 0 0 auto;
 }
 
@@ -276,8 +298,8 @@
 }
 
 .page-content {
-  padding: 26px 28px 44px;
-  max-width: 1440px;
+  padding: 24px clamp(16px, 3vw, 36px) 48px;
+  max-width: 1400px;
   width: 100%;
   margin: 0 auto;
 }
@@ -381,7 +403,7 @@
 
 @media (max-width: 640px) {
   .topbar {
-    padding: 0 14px;
+    padding: 0 12px;
   }
 
   .topbar-left {
@@ -390,11 +412,10 @@
 
   .topbar .topbar-right {
     display: flex;
-    gap: 8px;
-    margin-left: 8px;
+    gap: 6px;
+    margin-left: 4px;
   }
 
-  .topbar .location-chip,
   .topbar .profile-link,
   .topbar .topbar-user-name {
     display: none;
@@ -411,7 +432,7 @@
   }
 
   .page-content {
-    padding: 16px 14px 28px;
+    padding: 16px 14px 92px;
   }
 }
 

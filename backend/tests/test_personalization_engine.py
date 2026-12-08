@@ -481,6 +481,35 @@ class PersonalizationEngineTests(unittest.TestCase):
 
         self.assertEqual(short, long)
 
+    def test_planning_references_use_documented_categories_not_activity_cutoffs(self):
+        profile = complete_profile()
+        activities = ("walking", "running", "cycling", "outdoor_exercise")
+
+        for activity in activities:
+            with self.subTest(activity=activity):
+                self.assertEqual(
+                    get_activity_aqi_threshold(activity, profile),
+                    100,
+                )
+        self.assertIsNone(get_activity_aqi_threshold("indoor", profile))
+        self.assertIsNone(
+            get_activity_aqi_threshold(
+                "custom",
+                profile,
+                custom_activity_intensity="vigorous",
+                custom_activity_setting="indoor",
+            )
+        )
+        self.assertEqual(
+            get_activity_aqi_threshold(
+                "custom",
+                profile,
+                custom_activity_intensity="vigorous",
+                custom_activity_setting="outdoor",
+            ),
+            100,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

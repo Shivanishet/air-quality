@@ -32,7 +32,8 @@ const ACTIVITY_LABELS = {
   walking: "Walking",
   running: "Running",
   cycling: "Cycling",
-  outdoor_work: "Outdoor work",
+  jogging: "Jogging",
+  outdoor_work: "Outdoor Exercise",
 };
 const ACTIVITY_ICONS = {
   walking: Footprints,
@@ -199,6 +200,14 @@ function scheduleEntryMatches(first, second) {
 
 function getActivityIcon(activity) {
   return ACTIVITY_ICONS[activity] || ActivityIcon;
+}
+
+function isSlotAlreadyScheduled(schedule, slot) {
+  try {
+    return hasWeeklyScheduleEntry(schedule, getRecommendedScheduleEntry(slot));
+  } catch {
+    return false;
+  }
 }
 
 function SmartActivityPlanner() {
@@ -468,11 +477,12 @@ function SmartActivityPlanner() {
     if (savingPreferences || activityPreferencesLoading || activityPreferencesError) {
       return;
     }
+    const targetDay = typeof day === "string" ? day : "monday";
     const initialEntries = draftSchedule
       ? [...draftSchedule]
       : savedSchedule.map((entry) => withDraftId(entry));
     const entry = withDraftId({
-      day,
+      day: targetDay,
       activity: "walking",
       start_hour: 7,
       end_hour: 8,
@@ -695,9 +705,6 @@ function SmartActivityPlanner() {
 
   return (
     <section className="planner-section">
-      <p>
-        Forecast-based activity windows for your saved schedule and preferences.
-      </p>
       {thresholdsError && (
         <p className="error-message" role="alert">{thresholdsError}</p>
       )}
@@ -708,6 +715,11 @@ function SmartActivityPlanner() {
             <p>Plan your activities by weekday. Changes are saved to your account.</p>
           </div>
           <div className="weekly-schedule-heading-actions">
+            {isEditingSchedule && (
+              <span className="weekly-schedule-unsaved" role="status">
+                Unsaved changes
+              </span>
+            )}
             <span className="weekly-schedule-count">
               {schedule.length} {schedule.length === 1 ? "activity" : "activities"}
             </span>
@@ -1145,7 +1157,7 @@ function SmartActivityPlanner() {
                     type="button"
                     className="btn-secondary"
                     disabled={scheduleInteractionDisabled || schedule.length >= 21}
-                    onClick={addScheduleEntry}
+                    onClick={() => addScheduleEntry("monday")}
                   >
                     Add activity
                   </button>
@@ -1290,10 +1302,7 @@ function SmartActivityPlanner() {
                                 <p className="planner-card-guidance">
                                   {getPersonalizedGuidance(slot)}
                                 </p>
-                                {hasWeeklyScheduleEntry(
-                                  schedule,
-                                  getRecommendedScheduleEntry(slot)
-                                ) && (
+                                {isSlotAlreadyScheduled(schedule, slot) && (
                                   <span
                                     className="planner-card-already-scheduled"
                                     role="status"
@@ -1316,6 +1325,8 @@ function SmartActivityPlanner() {
                                   ? `Forecast unavailable for ${dateGroup.dateLabel}. No fallback or estimated forecast is used.`
                                   : activity.status === "unclassified"
                                     ? "No AQI threshold is inferred for this custom activity. Consider its exertion, duration, indoor or outdoor setting, and your personal health needs; share those details for more specific general guidance."
+                                    : activity.status === "indoor_not_assessed"
+                                      ? "Outdoor AQI cannot assess indoor air quality, so no outdoor-AQI time window is assigned."
                                     : activity.status === "threshold_loading"
                                       ? "Loading your personalized activity planning boundary…"
                                       : activity.status === "threshold_unavailable"

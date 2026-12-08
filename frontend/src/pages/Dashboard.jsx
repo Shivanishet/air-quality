@@ -32,10 +32,9 @@ import { useUserPreferences } from "../contexts/user-preferences-context";
 import { buildLocationContext } from "../utils/location";
 import { getAqiMeta, POLLUTANT_ITEMS } from "../utils/aqi";
 import {
-  calculateEstimatedExposure,
-  parseOutdoorExposureHours,
-} from "../utils/pollutionSimulator";
-import { findRecommendedActivitySlots } from "../utils/activityPlanner";
+  findRecommendedActivitySlots,
+  getForecastDateKey,
+} from "../utils/activityPlanner";
 import {
   getPersonalizedActivityThreshold,
   getPersonalizedAlerts,
@@ -73,15 +72,6 @@ function formatDate(dateString, timeZone) {
   });
 }
 
-function formatTimestamp(dateString) {
-  const date = new Date(dateString);
-  if (!Number.isFinite(date.getTime())) return "Unavailable";
-  return date.toLocaleString("en-IN", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-}
-
 function formatActivityName(activity) {
   const labels = {
     walking: "Walking",
@@ -106,17 +96,13 @@ function Dashboard() {
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [currentFetchedAt, setCurrentFetchedAt] = useState(null);
-  const [currentDataError, setCurrentDataError] = useState("");
-  const [exposureHoursDraft, setExposureHoursDraft] = useState(null);
-  const [exposureSaveError, setExposureSaveError] = useState("");
-  const [exposureSaveMessage, setExposureSaveMessage] = useState("");
-  const [savingExposureHours, setSavingExposureHours] = useState(false);
   const [error, setError] = useState("");
   const [currentGuidanceState, setCurrentGuidanceState] = useState({
     current: null,
     data: null,
     error: "",
   });
+  const [planningSelection, setPlanningSelection] = useState(null);
   const [relevantPollutants, setRelevantPollutants] = useState([]);
   const [activityBoundaryState, setActivityBoundaryState] = useState({
     profile: null,
@@ -137,7 +123,6 @@ function Dashboard() {
     activityPreferencesLoading,
     healthProfileLoading,
     healthProfileError,
-    saveHealthProfile,
     profilePromptDismissed,
     profileCompletionLoading,
     profileCompletionError,
@@ -175,7 +160,6 @@ function Dashboard() {
       setError("");
       setCurrent(null);
       setCurrentFetchedAt(null);
-      setCurrentDataError("");
 
       const results = await Promise.allSettled([
         getCurrentAQI(location),
@@ -196,7 +180,6 @@ function Dashboard() {
         if (index === 0) {
           setCurrent(data);
           setCurrentFetchedAt(new Date());
-          setCurrentDataError("");
         }
         if (index === 1) {
           setForecast(data.forecast || []);
@@ -213,9 +196,6 @@ function Dashboard() {
         setError(
           `Unable to load ${failures.join(", ")}. Other dashboard data is still available.`
         );
-      }
-      if (results[0].status === "rejected") {
-        setCurrentDataError("Could not load current pollutant data.");
       }
       setLastUpdated(new Date());
     } catch (err) {
@@ -258,9 +238,6 @@ function Dashboard() {
       if (results[0].status === "fulfilled") {
         setCurrent(results[0].value.data);
         setCurrentFetchedAt(new Date());
-        setCurrentDataError("");
-      } else {
-        setCurrentDataError("Could not refresh current pollutant data.");
       }
       if (results[1].status === "fulfilled") {
         setForecast(results[1].value.data.forecast || []);
@@ -315,12 +292,33 @@ function Dashboard() {
   const numericAqi = Number(aqi);
   const aqiAvailable = Number.isFinite(numericAqi);
   const savedSchedule = activityPreferences?.schedule?.[0];
-  const activity = savedSchedule?.activity || activityPreferences?.activity || "walking";
-  const durationMinutes =
+  const savedActivity =
+    savedSchedule?.activity || activityPreferences?.activity || "walking";
+  const savedDurationMinutes =
     Number(savedSchedule?.duration_minutes) ||
     Number(activityPreferences?.duration) * 60 ||
     30;
-  const activityBoundaryRequestKey = `${activity}:${durationMinutes}`;
+  const activity = planningSelection?.activity ?? savedActivity;
+  const durationMinutes =
+    planningSelection?.durationMinutes ?? savedDurationMinutes;
+  const plannedDate =
+    planningSelection?.plannedDate ??
+    savedSchedule?.scheduled_date ??
+    new Date().toLocaleDateString("en-CA");
+  const customActivityName =
+    planningSelection?.customActivityName ??
+    savedSchedule?.custom_activity_name ??
+    "";
+  const customActivityIntensity =
+    planningSelection?.customActivityIntensity ?? "";
+  const customActivitySetting =
+    planningSelection?.customActivitySetting ?? "";
+  const activityBoundaryRequestKey = [
+    activity,
+    durationMinutes,
+    customActivityIntensity,
+    customActivitySetting,
+  ].join(":");
   const activityBoundaryMatches =
     activityBoundaryState.profile === healthProfile &&
     activityBoundaryState.requestKey === activityBoundaryRequestKey;
@@ -328,39 +326,22 @@ function Dashboard() {
     ? activityBoundaryState.data
     : null;
 
-  const saveExposureHours = async () => {
-    const hours = parseOutdoorExposureHours(exposureHours);
-    if (hours === null) {
-      setExposureSaveError("Enter a value between 0 and 24 hours.");
-      setExposureSaveMessage("");
-      return;
-    }
-
-    setSavingExposureHours(true);
-    setExposureSaveError("");
-    setExposureSaveMessage("");
-    try {
-      await saveHealthProfile({
-        ...healthProfile,
-        exposure_hours: hours,
-      });
-      setExposureSaveMessage("Outdoor hours saved to your profile.");
-    } catch (requestError) {
-      console.error("Could not save expected outdoor hours:", requestError);
-      setExposureSaveError(
-        requestError.response?.data?.error ||
-          "Could not save outdoor hours. Please try again."
-      );
-    } finally {
-      setSavingExposureHours(false);
-    }
-  };
-  const activityThresholdError = activityBoundaryMatches
-    ? activityBoundaryState.error
-    : "";
+  const activityThresholdError =
+    activity === "indoor" ||
+    (activity === "custom" && customActivitySetting === "indoor")
+      ? "Outdoor AQI cannot assess indoor air quality; no AQI-based window is shown."
+      : activity === "custom" &&
+          (!customActivitySetting || !customActivityIntensity)
+        ? "Choose the custom activity's setting and intensity to assess outdoor AQI."
+        : !Number.isFinite(durationMinutes) || durationMinutes <= 0
+          ? "Enter a valid duration to check the planning boundary."
+          : activityBoundaryMatches
+            ? activityBoundaryState.error
+            : "";
   const activityThresholdLoading =
     !healthProfileLoading &&
     !activityPreferencesLoading &&
+    !activityThresholdError &&
     !activityBoundaryMatches;
   const currentGuidanceMatches = currentGuidanceState.current === current;
   const currentPersonalizedGuidance = currentGuidanceMatches
@@ -397,8 +378,20 @@ function Dashboard() {
     if (healthProfileLoading || activityPreferencesLoading) {
       return () => { active = false; };
     }
+    if (
+      activity === "indoor" ||
+      (activity === "custom" &&
+        (customActivitySetting !== "outdoor" || !customActivityIntensity)) ||
+      !Number.isFinite(durationMinutes) ||
+      durationMinutes <= 0
+    ) return () => { active = false; };
 
-    getPersonalizedActivityThreshold(activity, durationMinutes)
+    getPersonalizedActivityThreshold(
+      activity,
+      Math.ceil(durationMinutes),
+      customActivityIntensity,
+      customActivitySetting
+    )
       .then((response) => {
         if (active) {
           setActivityBoundaryState({
@@ -427,6 +420,8 @@ function Dashboard() {
     activity,
     activityBoundaryRequestKey,
     activityPreferencesLoading,
+    customActivityIntensity,
+    customActivitySetting,
     durationMinutes,
     healthProfile,
     healthProfileLoading,
@@ -473,56 +468,45 @@ function Dashboard() {
     return () => { active = false; };
   }, [current, healthProfile]);
 
-  const bestWindow = useMemo(() => {
+  const bestWindowResult = useMemo(() => {
     if (
       !forecast.length ||
+      planningSelection?.inputError ||
       !Number.isFinite(activityThreshold?.recommended_aqi_threshold)
-    ) return null;
+    ) return { slot: null, reason: "threshold_unavailable", candidateCount: 0 };
     try {
-      return findRecommendedActivitySlots(forecast, {
+      const dateForecast = forecast.filter(
+        (item) =>
+          getForecastDateKey(item.forecast_time, forecastTimeZone) === plannedDate
+      );
+      const result = findRecommendedActivitySlots(dateForecast, {
         durationMinutes,
         threshold: activityThreshold.recommended_aqi_threshold,
-        limit: 1,
+        limit: 24,
         now: currentTime,
-        restrictToToday: true,
+        restrictToDate: true,
         timeZone: forecastTimeZone,
-      }).slots[0] || null;
+        allowCurrentTimeStart: false,
+      });
+      return {
+        slot: result.slots[0] || null,
+        reason: result.reason,
+        candidateCount: result.slots.length,
+      };
     } catch (planningError) {
       console.error("Could not calculate a suitable activity window:", planningError);
-      return null;
+      return { slot: null, reason: "calculation_error", candidateCount: 0 };
     }
-  }, [activityThreshold, currentTime, durationMinutes, forecast, forecastTimeZone]);
-
-  const exposureHours =
-    exposureHoursDraft ??
-    (healthProfile?.exposure_hours == null
-      ? ""
-      : String(healthProfile.exposure_hours));
-  const exposureHoursValue = parseOutdoorExposureHours(exposureHours);
-  const exposureDuration =
-    exposureHoursValue === null ? null : exposureHoursValue * 60;
-  const pm25Concentration = typeof current?.pollutants?.pm2_5 === "number" &&
-    Number.isFinite(current.pollutants.pm2_5) &&
-    current.pollutants.pm2_5 >= 0
-    ? current.pollutants.pm2_5
-    : null;
-  const pm10Concentration = typeof current?.pollutants?.pm10 === "number" &&
-    Number.isFinite(current.pollutants.pm10) &&
-    current.pollutants.pm10 >= 0
-    ? current.pollutants.pm10
-    : null;
-  const pm25Estimate = exposureDuration === 0
-    ? (pm25Concentration === null ? null : 0)
-    : exposureDuration === null
-      ? null
-      : calculateEstimatedExposure(pm25Concentration, exposureDuration);
-  const pm25Exposure = pm25Estimate;
-  const pm10Estimate = exposureDuration === 0
-    ? (pm10Concentration === null ? null : 0)
-    : exposureDuration === null
-      ? null
-      : calculateEstimatedExposure(pm10Concentration, exposureDuration);
-  const pm10Exposure = pm10Estimate;
+  }, [
+    activityThreshold,
+    currentTime,
+    durationMinutes,
+    forecast,
+    forecastTimeZone,
+    plannedDate,
+    planningSelection?.inputError,
+  ]);
+  const bestWindow = bestWindowResult.slot;
 
   if (loading || healthProfileLoading || profileCompletionLoading) {
     return <LoadingState message="Preparing your air quality briefing..." />;
@@ -602,7 +586,9 @@ function Dashboard() {
               <LocateFixed size={14} aria-hidden="true" />
               {currentLocationActive
                 ? "Live Location Enabled"
-                : "Enable Current Location"}
+                : selectedLocationSource === "fallback"
+                  ? "Default Location"
+                  : "Saved Location"}
             </span>
             {selectedLocationSource === "manual" && (
               <span className="today-location-fallback">Manually Selected Location</span>
@@ -704,8 +690,19 @@ function Dashboard() {
         </div>
       </motion.section>
 
-      <section className="today-decision-grid" aria-label="Today's activity and exposure">
-        <div className="today-panel today-activity-panel">
+      <section
+        className="today-decision-grid"
+        aria-label="Today's activity recommendations"
+        style={{ gridTemplateColumns: "minmax(0, 1fr)" }}
+      >
+        <div
+          className="today-panel today-activity-panel"
+          style={{
+            width: "100%",
+            maxWidth: "960px",
+            justifySelf: "center",
+          }}
+        >
           <div className="today-panel-heading">
             <div>
               <p className="eyebrow">Make A Plan</p>
@@ -715,7 +712,10 @@ function Dashboard() {
               Weekly plan <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </div>
-          <Recommendations compact />
+          <Recommendations
+            compact
+            onSelectionChange={setPlanningSelection}
+          />
           <div className="best-window-card">
             <div className="best-window-icon" aria-hidden="true">
               <Clock3 size={18} />
@@ -733,13 +733,22 @@ function Dashboard() {
                         : "General boundary"}
                 </span>
               </div>
-              <h3>{formatActivityName(activity)}</h3>
+              <h3>
+                {activity === "custom"
+                  ? customActivityName || "Custom activity"
+                  : formatActivityName(activity)}
+              </h3>
               <strong>
                 {activityThresholdLoading
                   ? "Checking forecast window..."
                   : bestWindow
                   ? `${formatTime(bestWindow.start, bestWindow.timeZone)} – ${formatTime(bestWindow.end, bestWindow.timeZone)}`
-                  : "No suitable activity window remains today."}
+                  : activityThresholdError ||
+                    (bestWindowResult.reason === "threshold"
+                      ? "No full-duration window meets the applicable AQI-category planning reference."
+                      : bestWindowResult.reason === "no_forecast"
+                        ? "Hourly forecast coverage is unavailable for the selected date."
+                        : "No suitable forecast window is available for the selected date.")}
               </strong>
               {bestWindow && (
                 <small>{formatDate(bestWindow.start, bestWindow.timeZone)}</small>
@@ -752,127 +761,24 @@ function Dashboard() {
               </small>
               <small>
                 {bestWindow
-                  ? `Highest predicted AQI: ${bestWindow.maximumAQI.toFixed(0)}`
+                  ? `Predicted AQI: average ${bestWindow.averageAQI.toFixed(1)} · peak ${bestWindow.maximumAQI.toFixed(1)}`
                   : "Peak AQI estimate unavailable."}
+              </small>
+              {bestWindow && (
+                <small>
+                  {bestWindowResult.candidateCount > 1
+                    ? `Lowest average AQI among ${bestWindowResult.candidateCount} suitable forecast windows.`
+                    : "Best available full-duration window within the planning reference."}
+                </small>
+              )}
+              <small>
+                Window checks use hourly AQI forecasts; future pollutant concentrations are unavailable.
               </small>
               <small>Planning aid only—not a medical safety cutoff.</small>
             </div>
           </div>
         </div>
 
-        <div className="today-panel exposure-snapshot">
-          <div className="today-panel-heading">
-            <div>
-              <p className="eyebrow">Exposure Snapshot</p>
-              <h2>Your Estimated Outdoor Exposure</h2>
-            </div>
-          </div>
-          <p className="exposure-snapshot-location">
-            Selected location: <strong>{selectedLocation.name}</strong>
-          </p>
-          <div className="exposure-snapshot-freshness">
-            <p>
-              Provider data updated: {current?.timestamp
-                ? formatTimestamp(current.timestamp)
-                : "Unavailable"}
-            </p>
-            <p>
-              App last fetched: {currentFetchedAt
-                ? formatTimestamp(currentFetchedAt)
-                : "Not fetched"}
-            </p>
-            {current?.data_status === "stale" && (
-              <p role="status">Provider data is stale; a newer update is unavailable.</p>
-            )}
-            {currentDataError && (
-              <p role="status">
-                {current ? "Refresh failed; showing the last available data." : currentDataError}
-              </p>
-            )}
-          </div>
-          <p className="exposure-snapshot-source">
-            Source: {current?.data_source || "Unavailable"} ·{" "}
-            {current?.measurement_basis || "Regional model estimates, not station readings."}
-          </p>
-          <div className="exposure-hours-control">
-            <label htmlFor="exposure-snapshot-hours">
-              Expected outdoor hours
-            </label>
-            <div className="exposure-hours-input-row">
-              <input
-                id="exposure-snapshot-hours"
-                type="number"
-                min="0"
-                max="24"
-                step="0.5"
-                value={exposureHours}
-                onChange={(event) => {
-                  setExposureHoursDraft(event.target.value);
-                  setExposureSaveError("");
-                  setExposureSaveMessage("");
-                }}
-                aria-describedby="exposure-hours-help"
-              />
-              <span>hours/day</span>
-              <button
-                className="btn-secondary"
-                type="button"
-                disabled={savingExposureHours}
-                onClick={() => { void saveExposureHours(); }}
-              >
-                {savingExposureHours ? "Saving…" : "Calculate Exposure"}
-              </button>
-            </div>
-            <small id="exposure-hours-help">
-              The estimate updates as you edit. Calculate Exposure also saves the hours to your profile.
-            </small>
-          </div>
-          {exposureSaveError && (
-            <p className="error-message" role="alert">{exposureSaveError}</p>
-          )}
-          {exposureSaveMessage && (
-            <p className="exposure-snapshot-saved" role="status">
-              {exposureSaveMessage}
-            </p>
-          )}
-          {exposureDuration !== null &&
-          (pm25Exposure !== null || pm10Exposure !== null) ? (
-            <>
-              <p className="exposure-snapshot-duration">
-                Concentration × {exposureHoursValue} h outdoors
-              </p>
-              <div className="exposure-indicator-grid">
-                {pm25Exposure !== null && pm25Concentration !== null && (
-                  <div>
-                    <span>PM2.5 · {pm25Concentration.toFixed(1)} µg/m³</span>
-                    <strong>{pm25Exposure.toFixed(1)}</strong>
-                    <small>µg·h/m³ · {exposureHoursValue} h</small>
-                  </div>
-                )}
-                {pm10Exposure !== null && pm10Concentration !== null && (
-                  <div>
-                    <span>PM10 · {pm10Concentration.toFixed(1)} µg/m³</span>
-                    <strong>{pm10Exposure.toFixed(1)}</strong>
-                    <small>µg·h/m³ · {exposureHoursValue} h</small>
-                  </div>
-                )}
-              </div>
-              <details className="exposure-snapshot-note">
-                <summary>About this estimate</summary>
-                <p>
-                  Concentration × time only; not a measured inhaled dose,
-                  cumulative personal exposure, or daily health budget.
-                </p>
-              </details>
-            </>
-          ) : (
-            <p className="exposure-profile-prompt" role="status">
-              {exposureDuration === null
-                ? "Enter expected outdoor hours from 0 to 24 to calculate an estimate."
-                : "Pollutant concentrations are unavailable for this location; no estimate is shown."}
-            </p>
-          )}
-        </div>
       </section>
 
       <section className="today-section">
@@ -960,7 +866,9 @@ function Dashboard() {
           <div className="today-panel-heading">
             <div>
               <h3>Relative Concentration Readings</h3>
-              <p>Bar lengths compare model-estimated concentrations in the same unit.</p>
+              <p>
+                Bars compare concentrations in the same unit; they do not directly indicate health risk.
+              </p>
             </div>
           </div>
           {pollutantChartData.length === 0 ? (

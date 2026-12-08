@@ -320,7 +320,7 @@ function PollutionSimulator({ pollutants, lastUpdated }) {
         >
           <header className="simulator-value-section-heading">
             <div>
-              <h3 id="simulator-actual-heading">ACTUAL</h3>
+              <h3 id="simulator-actual-heading">Actual</h3>
               <p>
                 Latest estimated pollutant concentrations for your selected
                 location.
@@ -350,7 +350,7 @@ function PollutionSimulator({ pollutants, lastUpdated }) {
         >
           <header className="simulator-value-section-heading">
             <div>
-              <h3 id="simulator-simulated-heading">SIMULATED</h3>
+              <h3 id="simulator-simulated-heading">Simulated</h3>
               <p>
                 Estimated concentrations after applying your changes. These are
                 hypothetical, not actual outdoor measurements.

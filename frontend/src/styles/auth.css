@@ -306,8 +306,17 @@
 .auth-forgot-password {
   justify-self: end;
   margin-top: 2px;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.auth-forgot-password a {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.auth-forgot-password a:hover {
+  text-decoration: underline;
 }
 
 .auth-password-field {
@@ -404,7 +413,7 @@
 }
 
 .auth-error a {
-  color: var(--teal);
+  color: var(--primary);
   font-weight: 700;
 }
 
@@ -416,7 +425,7 @@
 }
 
 .auth-footer a {
-  color: var(--teal);
+  color: var(--primary);
   font-weight: 700;
   text-decoration: none;
 }
@@ -489,18 +498,19 @@
 
   .auth-layout {
     max-width: 540px;
+    min-height: auto;
     grid-template-columns: 1fr;
   }
 
   .auth-story {
-    grid-template-columns: minmax(0, 1.15fr) minmax(170px, 0.85fr);
-    min-height: 390px;
-    padding: 28px;
+    grid-template-columns: minmax(0, 1.15fr) minmax(150px, 0.85fr);
+    min-height: auto;
+    padding: 24px 28px;
   }
 
   .auth-copy {
     max-width: 100%;
-    margin-top: 24px;
+    margin-top: 18px;
   }
 
   .auth-copy h1 {

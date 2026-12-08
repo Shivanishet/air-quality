@@ -527,3 +527,40 @@ test("maps forecast timestamps to local dates without inventing missing days", (
     null
   );
 });
+
+test("keeps recommendations keyed to each selected activity", () => {
+  const scheduleFor = (activity, customActivityName = "") => [{
+    day: "monday",
+    activity,
+    ...(customActivityName ? { custom_activity_name: customActivityName } : {}),
+    start_hour: 7,
+    end_hour: 10,
+    duration_minutes: 60,
+  }];
+  const forecast = forecastFrom(7, [45, 50, 55], "2026-11-30");
+  const now = new Date("2026-11-30T06:00:00.000Z");
+
+  for (const [activity, threshold] of [
+    ["walking", 100],
+    ["running", 100],
+    ["cycling", 100],
+  ]) {
+    const groups = buildWeeklyScheduleRecommendations(
+      scheduleFor(activity),
+      forecast,
+      { [`${activity}:60`]: { recommended_aqi_threshold: threshold } },
+      { now, timeZone: "UTC" }
+    );
+    assert.equal(groups[0].activities[0].entry.activity, activity);
+    assert.equal(groups[0].activities[0].status, "recommended");
+  }
+
+  const custom = buildWeeklyScheduleRecommendations(
+    scheduleFor("custom", "Gardening"),
+    forecast,
+    {},
+    { now, timeZone: "UTC" }
+  );
+  assert.equal(custom[0].activities[0].activityName, "Gardening");
+  assert.equal(custom[0].activities[0].status, "unclassified");
+});

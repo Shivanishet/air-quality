@@ -46,7 +46,10 @@ class EmailNotificationsDisabledError(EmailServiceError):
 
 def is_email_delivery_configured():
     api_key = os.environ.get("RESEND_API_KEY", "").strip()
-    mail_from = os.environ.get("MAIL_FROM", "").strip()
+    mail_from = (
+        os.environ.get("RESEND_FROM_EMAIL", "").strip()
+        or os.environ.get("MAIL_FROM", "").strip()
+    )
     return bool(
         api_key
         and re.fullmatch(r"[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+", mail_from)
@@ -62,7 +65,10 @@ def send_email(
     idempotency_key: Optional[str] = None,
 ):
     api_key = os.environ.get("RESEND_API_KEY", "").strip()
-    mail_from = os.environ.get("MAIL_FROM", "").strip()
+    mail_from = (
+        os.environ.get("RESEND_FROM_EMAIL", "").strip()
+        or os.environ.get("MAIL_FROM", "").strip()
+    )
     if not is_email_delivery_configured():
         raise EmailConfigurationError(
             "RESEND_API_KEY and a valid MAIL_FROM must be configured."

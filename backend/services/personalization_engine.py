@@ -47,13 +47,61 @@ _OPTIONAL_PROFILE_FIELDS = (
     "family_profiles",
     "preferences",
 )
-_ACTIVITY_LIMITS = {
-    "walking": 100,
-    "running": 100,
-    "cycling": 100,
-    "outdoor_work": 100,
-    "indoor": 150,
+_ACTIVITY_CHARACTERISTICS = {
+    "walking": {
+        "label": "Walking",
+        "setting": "outdoor",
+        "intensity": "light-to-moderate",
+        "consideration": "Walking is usually lower intensity than running, but pace, route, and duration affect exposure.",
+        "advice": "For walking, choose a comfortable pace and a route away from busy roads or visible dust when practical.",
+    },
+    "running": {
+        "label": "Running",
+        "setting": "outdoor",
+        "intensity": "vigorous",
+        "consideration": "Running is sustained exertion that can increase breathing rate and outdoor pollutant intake.",
+        "advice": "For running, reduce pace or duration, or move indoors when public guidance advises reducing intense outdoor exertion.",
+    },
+    "cycling": {
+        "label": "Cycling",
+        "setting": "outdoor",
+        "intensity": "moderate-to-vigorous",
+        "consideration": "Cycling can involve sustained exertion and roadside exposure.",
+        "advice": "For cycling, prefer routes away from busy roads and reduce outdoor exertion when public guidance advises it.",
+    },
+    "jogging": {
+        "label": "Jogging",
+        "setting": "outdoor",
+        "intensity": "moderate-to-vigorous",
+        "consideration": "Jogging is sustained aerobic exertion that can increase breathing rate.",
+        "advice": "For jogging, reduce pace or duration, or use an indoor alternative when public guidance advises reducing intense outdoor exertion.",
+    },
+    "outdoor_exercise": {
+        "label": "Outdoor Exercise",
+        "setting": "outdoor",
+        "intensity": "varies",
+        "consideration": "Outdoor exercise intensity varies; sustained exertion can increase breathing rate and exposure.",
+        "advice": "For outdoor exercise, reduce intensity or shorten strenuous sessions when public guidance advises reducing outdoor exertion.",
+    },
+    "outdoor_work": {
+        "label": "Outdoor Work",
+        "setting": "outdoor",
+        "intensity": "varies",
+        "consideration": "Outdoor work can involve prolonged exposure, even when exertion varies.",
+        "advice": "For outdoor work, use cleaner-air breaks where practical and follow workplace air-quality guidance.",
+    },
+    "indoor": {
+        "label": "Indoor Activities",
+        "setting": "indoor",
+        "intensity": "varies",
+        "consideration": "Outdoor AQI does not measure indoor air; indoor conditions may differ.",
+        "advice": "For indoor activities, consider indoor sources and ventilation; outdoor AQI cannot identify a safer indoor time.",
+    },
 }
+_CUSTOM_ACTIVITY_INTENSITIES = {"light", "moderate", "vigorous"}
+_CUSTOM_ACTIVITY_SETTINGS = {"indoor", "outdoor"}
+_GENERAL_AQI_PLANNING_BOUNDARY = 100
+_SENSITIVE_AQI_PLANNING_BOUNDARY = 50
 _RESPIRATORY = {
     "asthma",
     "copd",
@@ -221,17 +269,34 @@ def _has_profile_guidance(profile):
     )
 
 
-def get_activity_aqi_threshold(activity, profile=None, duration_minutes=30):
-    """Return an AQI-category planning boundary, not a medical safety cutoff."""
-    if activity not in _ACTIVITY_LIMITS:
+def get_activity_aqi_threshold(
+    activity,
+    profile=None,
+    duration_minutes=30,
+    custom_activity_intensity=None,
+    custom_activity_setting=None,
+):
+    """Return a public AQI-category planning reference, never a medical cutoff."""
+    if activity == "custom":
+        if (
+            custom_activity_intensity not in _CUSTOM_ACTIVITY_INTENSITIES
+            or custom_activity_setting not in _CUSTOM_ACTIVITY_SETTINGS
+        ):
+            return None
+        if custom_activity_setting == "indoor":
+            return None
+    elif activity not in _ACTIVITY_CHARACTERISTICS:
         raise ValueError(f"Unsupported activity: {activity}")
+    elif _ACTIVITY_CHARACTERISTICS[activity]["setting"] == "indoor":
+        return None
 
-    threshold = _ACTIVITY_LIMITS[activity]
     profile = profile if isinstance(profile, dict) else {}
     facts = _profile_facts(profile)
-    if activity != "indoor" and _sensitive_profile(facts):
-        threshold = 50
-    return threshold
+    return (
+        _SENSITIVE_AQI_PLANNING_BOUNDARY
+        if _sensitive_profile(facts)
+        else _GENERAL_AQI_PLANNING_BOUNDARY
+    )
 
 
 def _aqi_category(aqi):
@@ -248,11 +313,13 @@ def build_activity_guidance(
     profile=None,
     pollutants=None,
     custom_activity_name=None,
+    custom_activity_intensity=None,
+    custom_activity_setting=None,
 ):
     profile = profile if isinstance(profile, dict) else {}
     pollutants = pollutants if isinstance(pollutants, dict) else {}
     is_custom_activity = activity == "custom"
-    if activity not in _ACTIVITY_LIMITS and not is_custom_activity:
+    if activity not in _ACTIVITY_CHARACTERISTICS and not is_custom_activity:
         raise ValueError(f"Unsupported activity: {activity}")
     if is_custom_activity:
         if (
@@ -262,14 +329,54 @@ def build_activity_guidance(
         ):
             raise ValueError("A valid custom activity name is required.")
         custom_activity_name = custom_activity_name.strip()
+        if (
+            custom_activity_intensity is not None
+            and custom_activity_intensity not in _CUSTOM_ACTIVITY_INTENSITIES
+        ):
+            raise ValueError("A valid custom activity intensity is required.")
+        if (
+            custom_activity_setting is not None
+            and custom_activity_setting not in _CUSTOM_ACTIVITY_SETTINGS
+        ):
+            raise ValueError("A valid custom activity setting is required.")
 
     category = _aqi_category(float(aqi))
-    threshold = (
-        None
+    activity_characteristics = (
+        {
+            "label": custom_activity_name,
+            "setting": custom_activity_setting,
+            "intensity": custom_activity_intensity,
+            "consideration": (
+                "The activity name alone does not establish its setting or exertion."
+            ),
+            "advice": (
+                "For this custom outdoor activity, adjust the pace or duration "
+                "to its selected intensity when public guidance advises reducing "
+                "outdoor exertion."
+            ),
+        }
         if is_custom_activity
-        else get_activity_aqi_threshold(activity, profile, duration_minutes)
+        else _ACTIVITY_CHARACTERISTICS[activity]
     )
-    if aqi <= 50:
+    threshold = get_activity_aqi_threshold(
+        activity,
+        profile,
+        duration_minutes,
+        custom_activity_intensity,
+        custom_activity_setting,
+    )
+    if activity_characteristics["setting"] == "indoor":
+        recommendations = [
+            "Outdoor AQI does not measure indoor air; indoor conditions may differ.",
+            activity_characteristics["advice"]
+            if not is_custom_activity
+            else f"For {custom_activity_name}, check indoor sources and ventilation; outdoor AQI cannot assess indoor air.",
+        ]
+    elif activity_characteristics["setting"] is None:
+        recommendations = [
+            "The AQI is an outdoor estimate; provide the custom activity's setting and intensity before using it for an activity-specific assessment."
+        ]
+    elif aqi <= 50:
         recommendations = [
             "Air quality is suitable for usual outdoor activities for most people.",
             "Continue monitoring local air quality.",
@@ -301,26 +408,29 @@ def build_activity_guidance(
         ]
 
     activity_labels = {
-        "walking": "walking",
-        "running": "running",
-        "cycling": "cycling",
-        "outdoor_work": "outdoor work",
-        "indoor": "indoor activity",
+        key: value["label"].lower()
+        for key, value in _ACTIVITY_CHARACTERISTICS.items()
     }
-    activity_guidance = (
-        f"{custom_activity_name} cannot be classified from its name alone. "
-        "Consider the current air quality and your own exertion; sharing whether "
-        "it is indoors or outdoors and how strenuous it is would allow more "
-        "specific guidance."
-        if is_custom_activity
-        else {
-            "walking": "Walking is usually lower intensity than running; choose a comfortable pace.",
-            "running": "Running increases breathing rate; reduce intensity or choose an indoor alternative when air quality is elevated.",
-            "cycling": "Cycling can involve sustained exertion and roadside exposure; consider a less polluted route or an indoor alternative.",
-            "outdoor_work": "Outdoor work may involve prolonged exposure; use cleaner-air breaks where practical and follow workplace safety guidance.",
-            "indoor": "Indoor activity can reduce outdoor exposure, but indoor air may differ; continue monitoring local conditions.",
-        }[activity]
-    )
+    if is_custom_activity:
+        if custom_activity_setting is None or custom_activity_intensity is None:
+            activity_guidance = (
+                f"{custom_activity_name} cannot be classified from its name alone; choose an indoor/outdoor setting and a "
+                "light, moderate, or vigorous intensity before an AQI-based "
+                "activity assessment can be made."
+            )
+        elif custom_activity_setting == "indoor":
+            activity_guidance = (
+                f"{custom_activity_name} is classified as a {custom_activity_intensity}-intensity "
+                "indoor activity. Outdoor AQI cannot assess indoor air quality."
+            )
+        else:
+            activity_guidance = (
+                f"{custom_activity_name} is classified as a {custom_activity_intensity}-intensity "
+                "outdoor activity. Consider its exertion and duration alongside "
+                "the current outdoor AQI."
+            )
+    else:
+        activity_guidance = activity_characteristics["consideration"]
 
     guidance_type = "personalized" if _has_profile_guidance(profile) else "general"
     reasons = []
@@ -395,29 +505,42 @@ def build_activity_guidance(
             "Some essential profile details are missing; this guidance uses only information you have reported."
         )
 
-    if duration_minutes > 60 and aqi > 50:
+    if (
+        duration_minutes > 60
+        and aqi > 50
+        and activity_characteristics["setting"] == "outdoor"
+    ):
         recommendations.append(
             (
-                "For a longer planned activity while AQI is elevated, consider whether "
-                "its setting and exertion make a shorter duration or cleaner-air breaks appropriate."
+                f"For a {duration_minutes}-minute {custom_activity_name} session, "
+                "consider its setting and exertion and whether a shorter duration "
+                "or cleaner-air breaks are practical."
                 if is_custom_activity
-                else "This is a longer session; consider shortening it or taking breaks in cleaner air."
+                else f"This is a longer session ({duration_minutes} minutes of "
+                f"{activity_labels[activity]}); consider shortening it or taking "
+                "cleaner-air breaks when practical."
             )
         )
-
     if threshold is not None:
         if aqi > threshold:
             activity_guidance += (
-                f" The AQI exceeds this app's conservative planning boundary of {threshold}; "
+                f" The current AQI is above the app's public-category planning reference of {threshold}; "
                 "consider shortening, reducing intensity, or moving the activity indoors."
             )
         else:
             activity_guidance += (
-                f" The AQI is at or below this app's conservative planning boundary of {threshold}; "
+                f" The current AQI is at or below the app's public-category planning reference of {threshold}; "
                 "AQI alone cannot establish that an activity is completely safe."
             )
-        activity_guidance += (
-            " This planning boundary is based on AQI category breakpoints, not a medical cutoff."
+    if activity_characteristics["setting"] == "outdoor":
+        recommendations.append(activity_characteristics["advice"])
+    elif is_custom_activity and activity_characteristics["setting"] == "indoor":
+        recommendations.append(
+            f"For {custom_activity_name}, check indoor sources and ventilation; outdoor AQI cannot assess indoor air."
+        )
+    elif is_custom_activity and activity_characteristics["setting"] is None:
+        recommendations.append(
+            f"Choose an intensity and setting for {custom_activity_name} to receive a more specific assessment."
         )
     recommendations.append(
         f"This guidance is for {duration_minutes} minutes of "
@@ -430,12 +553,26 @@ def build_activity_guidance(
         "reasons": list(dict.fromkeys(reasons)),
         "alert": f"Air quality is {category.lower()}.",
         "activity_suggestion": activity_guidance,
+        "activity_characteristics": {
+            "setting": activity_characteristics["setting"],
+            "intensity": activity_characteristics["intensity"],
+            "exposure_consideration": activity_characteristics["consideration"],
+        },
         "recommendations": list(dict.fromkeys(recommendations)),
         "recommended_aqi_threshold": threshold,
         "planning_boundary_note": (
-            "An activity-planning aid based on AQI categories, not a medical safety cutoff."
+            (
+                "For outdoor activities, the general reference is the upper edge "
+                "of the US EPA AQI Moderate category (100); profiles indicating "
+                "greater sensitivity use the upper edge of Good (50). These are "
+                "category references, not activity-specific or medical safety cutoffs."
+            )
             if threshold is not None
-            else "No AQI planning boundary is inferred for an unclassified custom activity."
+            else (
+                "Outdoor AQI cannot assess indoor air quality."
+                if activity_characteristics["setting"] == "indoor"
+                else "No AQI planning boundary is inferred until the custom activity setting and intensity are provided."
+            )
         ),
         "measured_pollutants": {
             key: pollutants[key]

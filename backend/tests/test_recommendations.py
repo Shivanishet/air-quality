@@ -59,17 +59,58 @@ class HealthRecommendationsTest(unittest.TestCase):
             return self.client.post("/api/recommendations", json=payload)
 
     def test_activity_type_changes_the_personalized_recommendation(self):
-        walking = self.request_recommendation(80, activity="walking").json
-        running = self.request_recommendation(80, activity="running").json
-        cycling = self.request_recommendation(80, activity="cycling").json
-        outdoor_work = self.request_recommendation(
-            80, activity="outdoor_work"
+        shared_inputs = {
+            "duration_minutes": 75,
+            "planned_date": "2026-12-10",
+        }
+        walking = self.request_recommendation(
+            80, activity="walking", **shared_inputs
+        ).json
+        running = self.request_recommendation(
+            80, activity="running", **shared_inputs
+        ).json
+        cycling = self.request_recommendation(
+            80, activity="cycling", **shared_inputs
+        ).json
+        exercise = self.request_recommendation(
+            80, activity="outdoor_exercise", **shared_inputs
         ).json
 
         self.assertIn("lower intensity", walking["activity_suggestion"])
         self.assertIn("breathing rate", running["activity_suggestion"])
         self.assertIn("roadside exposure", cycling["activity_suggestion"])
-        self.assertIn("prolonged exposure", outdoor_work["activity_suggestion"])
+        self.assertIn("sustained exertion", exercise["activity_suggestion"])
+        self.assertEqual(
+            {
+                walking["activity_characteristics"]["intensity"],
+                running["activity_characteristics"]["intensity"],
+                cycling["activity_characteristics"]["intensity"],
+                exercise["activity_characteristics"]["intensity"],
+            },
+            {"light-to-moderate", "vigorous", "moderate-to-vigorous", "varies"},
+        )
+        self.assertEqual(
+            {
+                walking["recommended_aqi_threshold"],
+                running["recommended_aqi_threshold"],
+                cycling["recommended_aqi_threshold"],
+                exercise["recommended_aqi_threshold"],
+            },
+            {100},
+        )
+        self.assertEqual(
+            {walking["planned_date"], running["planned_date"], cycling["planned_date"], exercise["planned_date"]},
+            {"2026-12-10"},
+        )
+
+    def test_jogging_and_outdoor_exercise_use_activity_specific_guidance(self):
+        jogging = self.request_recommendation(80, activity="jogging").json
+        exercise = self.request_recommendation(
+            80, activity="outdoor_exercise"
+        ).json
+
+        self.assertIn("breathing rate", jogging["activity_suggestion"])
+        self.assertIn("sustained exertion", exercise["activity_suggestion"])
 
     def test_custom_activity_gets_general_guidance_without_an_inferred_threshold(self):
         response = self.request_recommendation(
@@ -93,6 +134,28 @@ class HealthRecommendationsTest(unittest.TestCase):
             response.json["planning_boundary_note"],
         )
 
+    def test_custom_activity_uses_user_supplied_setting_and_intensity(self):
+        outdoor = self.request_recommendation(
+            80,
+            activity="custom",
+            custom_activity_name="Gardening",
+            custom_activity_intensity="moderate",
+            custom_activity_setting="outdoor",
+        ).json
+        indoor = self.request_recommendation(
+            80,
+            activity="custom",
+            custom_activity_name="Stretching",
+            custom_activity_intensity="light",
+            custom_activity_setting="indoor",
+        ).json
+
+        self.assertEqual(outdoor["activity_characteristics"]["intensity"], "moderate")
+        self.assertEqual(outdoor["recommended_aqi_threshold"], 100)
+        self.assertIn("Gardening", outdoor["activity_suggestion"])
+        self.assertIsNone(indoor["recommended_aqi_threshold"])
+        self.assertIn("cannot assess indoor air quality", indoor["activity_suggestion"])
+
     def test_custom_activity_requires_a_reasonable_name(self):
         for name in ["", "   ", "x" * 81, None]:
             with self.subTest(name=name):
@@ -104,7 +167,7 @@ class HealthRecommendationsTest(unittest.TestCase):
                 self.assertEqual(response.status_code, 400)
 
     def test_recommendation_preserves_valid_duration_minutes_exactly(self):
-        for duration in [10, 20, 35, 50, 75, 100, 150, 35.5]:
+        for duration in [10, 20, 30, 35, 50, 65, 75, 90, 100, 120, 150, 35.5]:
             with self.subTest(duration=duration):
                 response = self.request_recommendation(
                     50,
@@ -115,6 +178,15 @@ class HealthRecommendationsTest(unittest.TestCase):
                     response.json["activity_duration_minutes"],
                     duration,
                 )
+
+    def test_recommendation_accepts_and_returns_valid_planned_date(self):
+        response = self.request_recommendation(
+            50,
+            planned_date="2026-11-29",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["planned_date"], "2026-11-29")
 
     def test_saved_health_profile_and_duration_change_guidance(self):
         baseline = self.request_recommendation(70).json

@@ -51,6 +51,8 @@ ACTIVITY_PREFERENCES_ACTIVITIES = {
     "running",
     "cycling",
     "outdoor_work",
+    "jogging",
+    "outdoor_exercise",
 }
 ACTIVITY_PREFERENCES_SCHEDULE_ACTIVITIES = (
     ACTIVITY_PREFERENCES_ACTIVITIES | {"custom"}
@@ -482,7 +484,7 @@ def _validate_location(location):
 def _validate_air_quality_location(location):
     if not isinstance(location, dict) or set(location) - {
         "name", "country", "admin1", "latitude", "longitude", "timezone",
-        "source",
+        "source", "selectionType", "locationMode", "location_mode", "updatedAt",
     }:
         return None
 
@@ -505,6 +507,7 @@ def _validate_air_quality_location(location):
     normalized["latitude"] = round(normalized["latitude"], 6)
     normalized["longitude"] = round(normalized["longitude"], 6)
     normalized["source"] = source
+    normalized["location_mode"] = "current" if source == "device" else "manual"
     return normalized
 
 
@@ -1510,6 +1513,9 @@ def _read_pollution_alert_preferences(preferences, user_id):
             "email_alert_location": 1,
             "notification_location": 1,
             "pollution_alert_email_status": 1,
+            "aqi_report_emails_enabled": 1,
+            "aqi_report_email_status": 1,
+            "air_quality_location": 1,
         },
     )
     if document is None:
@@ -1549,6 +1555,15 @@ def _read_pollution_alert_preferences(preferences, user_id):
         "email_delivery_status": _format_notification_status(
             document.get("pollution_alert_email_status")
         ),
+        "aqi_report_emails_enabled": document.get(
+            "aqi_report_emails_enabled"
+        ) is True,
+        "aqi_report_emails_enabled_configured":
+            "aqi_report_emails_enabled" in document,
+        "aqi_report_email_status": _format_notification_status(
+            document.get("aqi_report_email_status")
+        ),
+        "aqi_report_location": document.get("air_quality_location"),
         "email_delivery_configured": is_email_delivery_configured(),
     }
 
@@ -1744,7 +1759,7 @@ def get_air_quality_location():
 
         preferences = _preferences_collection().find_one(
             {"user_id": user_id},
-            {"_id": 0, "air_quality_location": 1},
+            {"_id": 0, "air_quality_location": 1, "location_mode": 1},
         )
     except (PyMongoError, RuntimeError) as error:
         return _database_unavailable(error)
@@ -1752,6 +1767,11 @@ def get_air_quality_location():
     return jsonify({
         "air_quality_location": (
             preferences.get("air_quality_location") if preferences else None
+        ),
+        "location_mode": (
+            preferences.get("location_mode")
+            if preferences and preferences.get("location_mode") in {"current", "manual"}
+            else None
         ),
     })
 
@@ -1782,6 +1802,7 @@ def save_air_quality_location():
             {
                 "$set": {
                     "air_quality_location": location,
+                    "location_mode": location["location_mode"],
                     "updated_at": now,
                 },
                 "$setOnInsert": {
@@ -1813,7 +1834,10 @@ def delete_air_quality_location():
         _preferences_collection().update_one(
             {"user_id": user_id},
             {
-                "$unset": {"air_quality_location": ""},
+                "$unset": {
+                    "air_quality_location": "",
+                    "location_mode": "",
+                },
                 "$set": {"updated_at": now},
             },
         )
@@ -3050,6 +3074,62 @@ def save_pollution_email_alert_settings():
             else "enabled"
         ),
     })
+    return jsonify(result)
+
+
+@user_preferences_blueprint.put("/pollution-alerts/aqi-report-email-settings")
+def save_aqi_report_email_settings():
+    user_id = _current_user_id()
+    if user_id is None:
+        return jsonify({"error": "Please sign in to continue."}), 401
+
+    payload = request.get_json(silent=True)
+    if (
+        not isinstance(payload, dict)
+        or set(payload) != {"enabled"}
+        or not isinstance(payload["enabled"], bool)
+    ):
+        return jsonify({"error": "Submit a valid AQI report email setting."}), 400
+
+    try:
+        database = get_database()
+        user = database["users"].find_one(
+            {"_id": user_id},
+            {"email": 1, "email_verified": 1},
+        )
+        if user is None:
+            session.clear()
+            return jsonify({"error": "Please sign in to continue."}), 401
+        if payload["enabled"] and user.get("email_verified") is not True:
+            return jsonify({
+                "error": "Verify your registered email before enabling AQI report emails.",
+            }), 409
+
+        now = datetime.now(timezone.utc)
+        preferences = _preferences_collection()
+        preferences.update_one(
+            {"user_id": user_id},
+            {
+                "$set": {
+                    "aqi_report_emails_enabled": payload["enabled"],
+                    "updated_at": now,
+                },
+                "$setOnInsert": {
+                    "user_id": user_id,
+                    "created_at": now,
+                },
+            },
+            upsert=True,
+        )
+        result = _read_pollution_alert_preferences(preferences, user_id)
+        result.update({
+            "registered_email": user.get("email"),
+            "email_verified": user.get("email_verified") is True,
+            "email_delivery_configured": is_email_delivery_configured(),
+        })
+    except (PyMongoError, RuntimeError) as error:
+        return _database_unavailable(error)
+
     return jsonify(result)
 
 
