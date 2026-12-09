@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -17,6 +18,7 @@ const PERSONAL_CLEAR_FIELDS = [
   "preferred_language",
   "preferred_language_other",
 ];
+
 const HEALTH_CLEAR_FIELDS = [
   "health_conditions",
   "respiratory_conditions",
@@ -34,12 +36,15 @@ const HEALTH_CLEAR_FIELDS = [
   "reaction_aqi",
   "previous_reactions",
 ];
+
 const MEDICATION_CLEAR_FIELDS = [
   "medications",
   "health_precautions",
   "activity_restrictions",
 ];
+
 const INDOOR_CLEAR_FIELDS = ["environment", "protection"];
+
 const CONDITION_LABELS = {
   respiratory: "Respiratory",
   skin: "Skin",
@@ -47,6 +52,7 @@ const CONDITION_LABELS = {
   cardiovascular: "Heart and circulatory",
   other: "Other",
 };
+
 const FIELD_LABELS = {
   account_name: "Account name",
   account_email: "Registered email",
@@ -164,6 +170,7 @@ const FIELD_LABELS = {
   enabled: "Enabled",
   threshold: "Threshold",
 };
+
 const VALUE_LABELS = {
   under_18: "Under 18",
   "18_60": "18-60",
@@ -184,6 +191,7 @@ const VALUE_LABELS = {
   sending: "Sending",
   failed: "Not accepted",
 };
+
 const LANGUAGE_LABELS = {
   en: "English",
   hi: "Hindi",
@@ -195,12 +203,15 @@ const LANGUAGE_LABELS = {
   mr: "Marathi",
   other: "Other",
 };
+
 const MINUTES_FIELDS = new Set([
   "duration_minutes",
   "outdoor_exposure_minutes",
   "commute_minutes",
 ]);
+
 const HOUR_FIELDS = new Set(["exposure_hours", "indoor_hours"]);
+
 const POLLUTANT_FIELDS = new Set([
   "pm2_5",
   "pm10",
@@ -209,6 +220,7 @@ const POLLUTANT_FIELDS = new Set([
   "sulphur_dioxide",
   "ozone",
 ]);
+
 const ENUM_FIELDS = new Set([
   "age_group",
   "gender",
@@ -262,13 +274,20 @@ const ENUM_FIELDS = new Set([
 
 function hasSavedValue(value) {
   if (typeof value === "string") return value.trim().length > 0;
-  if (Array.isArray(value)) return value.some(hasSavedValue);
+
+  if (Array.isArray(value)) {
+    return value.some(hasSavedValue);
+  }
+
   if (value && typeof value === "object") {
     return Object.entries(value).some(
       ([key, item]) =>
-        key !== "id" && key !== "error_type" && hasSavedValue(item)
+        key !== "id" &&
+        key !== "error_type" &&
+        hasSavedValue(item)
     );
   }
+
   return value !== null && value !== undefined;
 }
 
@@ -276,14 +295,17 @@ function humanize(value) {
   if (Object.prototype.hasOwnProperty.call(VALUE_LABELS, value)) {
     return VALUE_LABELS[value];
   }
+
   if (Object.prototype.hasOwnProperty.call(LANGUAGE_LABELS, value)) {
     return LANGUAGE_LABELS[value];
   }
+
   if (value === "yes") return "Yes";
   if (value === "no") return "No";
   if (value === "sometimes") return "Sometimes";
   if (value === "daily") return "Daily";
   if (value === "never") return "Never";
+
   return String(value)
     .replace(/_/g, " ")
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -297,11 +319,13 @@ function labelFor(field) {
 function formatTime(hour) {
   if (!Number.isFinite(hour)) return humanize(hour);
   if (hour === 24) return "24:00";
+
   return `${String(hour).padStart(2, "0")}:00`;
 }
 
 function formatDateTime(value) {
   const date = new Date(value);
+
   return Number.isFinite(date.getTime())
     ? date.toLocaleString()
     : String(value);
@@ -311,35 +335,48 @@ function formatScalar(value, field) {
   if (field === "account_email_verified") {
     return value ? "Verified" : "Not verified";
   }
+
   if (field === "email_delivery_configured") {
     return value ? "Configured" : "Not configured";
   }
-  if (typeof value === "boolean") return value ? "On" : "Off";
+
+  if (typeof value === "boolean") {
+    return value ? "On" : "Off";
+  }
+
   if (typeof value === "number") {
     if (field === "exact_age") return `${value} years`;
     if (MINUTES_FIELDS.has(field)) return `${value} minutes`;
     if (HOUR_FIELDS.has(field)) return `${value} hours per day`;
     if (field === "reaction_aqi") return `AQI ${value}`;
+
     if (field === "latitude" || field === "longitude") {
       return value.toFixed(6);
     }
+
     if (field === "start_hour" || field === "end_hour") {
       return formatTime(value);
     }
+
     return String(value);
   }
+
   if (field === "start_time" || field === "end_time") {
     return formatDateTime(value);
   }
+
   if (field === "updated_at") return formatDateTime(value);
+
   if (field === "preferred_language") {
     return LANGUAGE_LABELS[value] || humanize(value);
   }
+
   return ENUM_FIELDS.has(field) ? humanize(value) : String(value);
 }
 
 function renderSavedValue(value, field) {
   if (!hasSavedValue(value)) return "Not provided";
+
   if (Array.isArray(value)) {
     if (value.every((item) => typeof item !== "object" || item === null)) {
       return (
@@ -352,6 +389,7 @@ function renderSavedValue(value, field) {
         </ul>
       );
     }
+
     return (
       <ul className="saved-profile-nested-list">
         {value.map((item, index) => (
@@ -362,31 +400,41 @@ function renderSavedValue(value, field) {
       </ul>
     );
   }
+
   if (value && typeof value === "object") {
     const entries = Object.entries(value).filter(
       ([key, item]) =>
-        key !== "id" && key !== "error_type" && hasSavedValue(item)
+        key !== "id" &&
+        key !== "error_type" &&
+        hasSavedValue(item)
     );
+
     if (!entries.length) return "Not provided";
+
     return (
       <dl className="saved-profile-object">
         {entries.map(([key, item]) => (
           <div className="saved-profile-object-row" key={key}>
-            <dt className="saved-profile-object-label">{labelFor(key)}</dt>
+            <dt className="saved-profile-object-label">
+              {labelFor(key)}
+            </dt>
+
             <dd className="saved-profile-object-value">
-              {key === "threshold" && POLLUTANT_FIELDS.has(field)
-                ? (
-                    <span className="saved-profile-measurement">
-                      {formatScalar(item, key)}{"\u00a0\u00b5g/m\u00b3"}
-                    </span>
-                  )
-                : renderSavedValue(item, key)}
+              {key === "threshold" && POLLUTANT_FIELDS.has(field) ? (
+                <span className="saved-profile-measurement">
+                  {formatScalar(item, key)}
+                  {"\u00a0\u00b5g/m\u00b3"}
+                </span>
+              ) : (
+                renderSavedValue(item, key)
+              )}
             </dd>
           </div>
         ))}
       </dl>
     );
   }
+
   return formatScalar(value, field);
 }
 
@@ -417,21 +465,26 @@ function SummaryCard({
 }) {
   const visibleRows = rows.filter((row) => hasSavedValue(row.value));
   const hasContent = visibleRows.length > 0 || Boolean(children);
+
   return (
     <article
       className={[
         "profile-summary-card",
         className,
         !hasContent ? "profile-summary-card-empty" : "",
-      ].filter(Boolean).join(" ")}
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       <div className="profile-summary-card-header">
         <div className="profile-summary-card-title">
           <span className="profile-summary-icon">
             <Icon size={16} aria-hidden="true" />
           </span>
+
           <h3>{title}</h3>
         </div>
+
         <div className="profile-summary-card-actions">
           {editTo ? (
             <Link
@@ -451,6 +504,7 @@ function SummaryCard({
               {editLabel}
             </button>
           ) : null}
+
           {clearLabel && onClear && hasContent && clearAvailable !== false && (
             <button
               type="button"
@@ -465,22 +519,38 @@ function SummaryCard({
           )}
         </div>
       </div>
+
       {note && <p className="profile-summary-note">{note}</p>}
-      {error && <p className="profile-summary-error" role="alert">{error}</p>}
-      {visibleRows.length ? (
+
+      {error && (
+        <p className="profile-summary-error" role="alert">
+          {error}
+        </p>
+      )}
+
+      {visibleRows.length > 0 && (
         <dl className="profile-summary-card-content">
           {visibleRows.map(({ field, label, value, render }) => (
             <div key={field}>
               <dt>{label}</dt>
-              <dd>{render ? render(value) : renderSavedValue(value, field)}</dd>
+              <dd>
+                {render
+                  ? render(value)
+                  : renderSavedValue(value, field)}
+              </dd>
             </div>
           ))}
         </dl>
-      ) : hasContent ? (
-        children
-      ) : error ? null : (
+      )}
+
+      {children}
+
+      {!hasContent && !error && (
         <p className="profile-summary-empty">
-          <span className="profile-summary-empty-dot" aria-hidden="true" />
+          <span
+            className="profile-summary-empty-dot"
+            aria-hidden="true"
+          />
           {emptyMessage}
         </p>
       )}
@@ -495,6 +565,7 @@ export default function SavedProfileInformation({
   profileSaving = false,
 }) {
   const { user } = useAuth();
+
   const {
     airQualityLocation,
     airQualityLocationError,
@@ -504,45 +575,66 @@ export default function SavedProfileInformation({
     profileCompletionError,
     resetAirQualityLocation,
   } = useUserPreferences();
+
   const [busyAction, setBusyAction] = useState("");
   const [actionError, setActionError] = useState("");
   const [actionMessage, setActionMessage] = useState("");
 
-  const createClearSectionHandler = ({ key, label, kind, fields }) =>
-    async () => {
-      if (busyAction || profileSaving) return;
-      const confirmation = key === "personal"
+  const createClearSectionHandler = ({
+    key,
+    label,
+    kind,
+    fields,
+  }) => async () => {
+    if (busyAction || profileSaving) return;
+
+    const confirmation =
+      key === "personal"
         ? "Clear optional personal details? Your full name, exact age and main location will be kept."
         : `Clear saved ${label.toLowerCase()} information? This cannot be undone.`;
-      if (!window.confirm(confirmation)) return;
-      setBusyAction(key);
-      setActionError("");
-      setActionMessage("");
-      try {
-        if (kind === "profile") {
-          await onClearProfileFields(fields);
-        } else if (kind === "air-quality-location") {
-          await resetAirQualityLocation();
-        }
-        setActionMessage(
-          key === "personal"
-            ? "Optional personal details were cleared."
-            : `${label} information was cleared.`
-        );
-      } catch (error) {
-        console.error(`Could not clear saved ${label.toLowerCase()} information:`, error);
-        setActionError(
-          error.response?.data?.error ||
-            error.message ||
-            `Could not clear ${label.toLowerCase()} information.`
-        );
-      } finally {
-        setBusyAction("");
+
+    if (!window.confirm(confirmation)) return;
+
+    setBusyAction(key);
+    setActionError("");
+    setActionMessage("");
+
+    try {
+      if (kind === "profile") {
+        await onClearProfileFields(fields);
+      } else if (kind === "air-quality-location") {
+        await resetAirQualityLocation();
       }
-    };
+
+      setActionMessage(
+        key === "personal"
+          ? "Optional personal details were cleared."
+          : `${label} information was cleared.`
+      );
+    } catch (error) {
+      console.error(
+        `Could not clear saved ${label.toLowerCase()} information:`,
+        error
+      );
+
+      setActionError(
+        error.response?.data?.error ||
+          error.message ||
+          `Could not clear ${label.toLowerCase()} information.`
+      );
+    } finally {
+      setBusyAction("");
+    }
+  };
 
   const clearProfile = (key, label, fields) =>
-    createClearSectionHandler({ key, label, kind: "profile", fields });
+    createClearSectionHandler({
+      key,
+      label,
+      kind: "profile",
+      fields,
+    });
+
   return (
     <section
       className="profile-saved-summary"
@@ -550,12 +642,16 @@ export default function SavedProfileInformation({
       aria-labelledby="saved-profile-information-title"
     >
       <div className="profile-summary-heading">
-        <h2 id="saved-profile-information-title">Saved Profile Information</h2>
+        <h2 id="saved-profile-information-title">
+          Saved Profile Information
+        </h2>
+
         <p>
-          Values below are loaded from your authenticated account. Empty fields
-          are not filled with defaults.
+          Values below are loaded from your authenticated account. Empty
+          fields are not filled with defaults.
         </p>
       </div>
+
       <div className="profile-summary-completion" role="status">
         <span
           className={
@@ -575,11 +671,14 @@ export default function SavedProfileInformation({
               ? "Unavailable"
               : "Loading"}
         </span>
+
         {profileCompletion?.essential_missing?.length > 0 && (
           <span>
-            Missing required details: {profileCompletion.essential_missing.join(", ")}
+            Missing required details:{" "}
+            {profileCompletion.essential_missing.join(", ")}
           </span>
         )}
+
         {profileCompletion && (
           <span>
             Optional profile fields:{" "}
@@ -588,28 +687,47 @@ export default function SavedProfileInformation({
             {profileCompletion.optional_completion_percent}%)
           </span>
         )}
+
         {profileCompletionError && (
-          <span className="profile-summary-completion-error" role="alert">
+          <span
+            className="profile-summary-completion-error"
+            role="alert"
+          >
             {profileCompletionError}
           </span>
         )}
       </div>
+
       {(actionError || actionMessage) && (
         <p
-          className={actionError ? "profile-summary-error" : "profile-saved-message"}
+          className={
+            actionError
+              ? "profile-summary-error"
+              : "profile-saved-message"
+          }
           role={actionError ? "alert" : "status"}
         >
           {actionError || actionMessage}
         </p>
       )}
+
       <div className="profile-summary-grid">
+        {/* 01. Personal Information – full width */}
         <SummaryCard
           title="Personal Information"
           icon={UserRound}
           className="profile-summary-card--personal"
           rows={[
-            { field: "account_name", label: "Account name", value: user?.name },
-            { field: "account_email", label: "Registered email", value: user?.email },
+            {
+              field: "account_name",
+              label: "Account name",
+              value: user?.name,
+            },
+            {
+              field: "account_email",
+              label: "Registered email",
+              value: user?.email,
+            },
             {
               field: "account_email_verified",
               label: "Email verification",
@@ -623,19 +741,31 @@ export default function SavedProfileInformation({
               ["gender_description"],
               ["preferred_language"],
               ["preferred_language_other"],
-              ["main_location"],
             ]),
           ]}
           editLabel="Edit"
           onEdit={() => onEditProfileSection("personal")}
           note="Account name and email are read-only here; profile details open in the Personal Information tab."
           clearLabel="Clear optional"
-          onClear={clearProfile("personal", "personal", PERSONAL_CLEAR_FIELDS)}
+          onClear={clearProfile(
+            "personal",
+            "personal",
+            PERSONAL_CLEAR_FIELDS
+          )}
           clearAvailable={PERSONAL_CLEAR_FIELDS.some((field) =>
             hasSavedValue(profile[field])
           )}
           disabled={Boolean(busyAction) || profileSaving}
-        />
+        >
+          {hasSavedValue(profile.main_location) && (
+            <div className="profile-personal-location">
+              <h4>Main Location</h4>
+              {renderSavedValue(profile.main_location, "main_location")}
+            </div>
+          )}
+        </SummaryCard>
+
+        {/* 02. Health Background */}
         <SummaryCard
           title="Health Background"
           icon={HeartPulse}
@@ -673,11 +803,11 @@ export default function SavedProfileInformation({
             ...HEALTH_CLEAR_FIELDS,
             ...MEDICATION_CLEAR_FIELDS,
             "family_profiles",
-          ].some((field) =>
-            hasSavedValue(profile[field])
-          )}
+          ].some((field) => hasSavedValue(profile[field]))}
           disabled={Boolean(busyAction) || profileSaving}
         />
+
+        {/* 03. Lifestyle & Routine */}
         <SummaryCard
           title="Lifestyle & Routine"
           icon={Activity}
@@ -729,44 +859,47 @@ export default function SavedProfileInformation({
           ].some((field) => hasSavedValue(profile[field]))}
           disabled={Boolean(busyAction) || profileSaving}
         />
-        <SummaryCard
-          title="Places"
-          icon={MapPin}
-          className="profile-summary-card--places"
-          rows={profileRows(profile, [["locations"]])}
-          editLabel="Edit"
-          onEdit={() => onEditProfileSection("places")}
-          clearLabel="Clear"
-          onClear={clearProfile("places", "saved places", ["locations"])}
-          clearAvailable={hasSavedValue(profile.locations)}
-          disabled={Boolean(busyAction) || profileSaving}
-        />
+
+        {/* 04. Indoor Environment */}
         <SummaryCard
           title="Indoor Environment"
           icon={Home}
           className="profile-summary-card--environment"
-          rows={profileRows(profile, [["environment"], ["protection"]])}
+          rows={profileRows(profile, [
+            ["environment"],
+            ["protection"],
+          ])}
           editLabel="Edit"
           onEdit={() => onEditProfileSection("indoor")}
           clearLabel="Clear"
-          onClear={clearProfile("indoor", "indoor environment", INDOOR_CLEAR_FIELDS)}
+          onClear={clearProfile(
+            "indoor",
+            "indoor environment",
+            INDOOR_CLEAR_FIELDS
+          )}
           clearAvailable={INDOOR_CLEAR_FIELDS.some((field) =>
             hasSavedValue(profile[field])
           )}
           disabled={Boolean(busyAction) || profileSaving}
         />
+
+        {/* 05. Saved AQI Monitoring Location */}
         <SummaryCard
           title="Saved AQI Monitoring Location"
           icon={MapPin}
           className="profile-summary-card--aqi-location"
-          rows={[{
-            field: "air_quality_location",
-            label: "Saved monitoring location",
-            value: airQualityLocation,
-          }]}
-          onEdit={() => window.dispatchEvent(
-            new Event("aiguard:open-air-quality-location-picker")
-          )}
+          rows={[
+            {
+              field: "air_quality_location",
+              label: "Saved monitoring location",
+              value: airQualityLocation,
+            },
+          ]}
+          onEdit={() =>
+            window.dispatchEvent(
+              new Event("aiguard:open-air-quality-location-picker")
+            )
+          }
           clearLabel="Clear"
           onClear={createClearSectionHandler({
             key: "air-quality-location",

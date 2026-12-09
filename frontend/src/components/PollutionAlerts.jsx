@@ -32,6 +32,7 @@ const DEFAULT_EMAIL_ALERT_PREFERENCES = {
     ozone: { enabled: true, threshold: 100 },
   },
 };
+
 function getDefaultEmailPreferences(preferences) {
   return {
     aqi: { ...DEFAULT_EMAIL_ALERT_PREFERENCES.aqi, ...preferences?.aqi },
@@ -136,12 +137,12 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
     markPollutionNotificationRead,
     markAllPollutionNotificationsRead,
     deletePollutionNotification,
-    sendPollutionAlertTestEmail,
     refreshPollutionNotifications,
     recordPollutionAlertEvent,
     deletePollutionAlertHistoryEntry,
     clearPollutionAlertHistory,
   } = useUserPreferences();
+
   const [actionError, setActionError] = useState(null);
   const [emailSettingsDraft, setEmailSettingsDraft] = useState(null);
   const [emailSettingsSaving, setEmailSettingsSaving] = useState(false);
@@ -153,66 +154,77 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
     accountId: null,
     message: "",
   });
-  const [testEmailSending, setTestEmailSending] = useState(false);
-  const [testEmailMessage, setTestEmailMessage] = useState("");
-  const [testEmailError, setTestEmailError] = useState(false);
+
   const emailSettingsSaveInFlight = useRef(false);
-  const testEmailInFlight = useRef(false);
+
   const [alertState, setAlertState] = useState({
     requestKey: "",
     result: null,
     error: "",
   });
+
   const currentActionError =
     actionError?.accountId === accountId ? actionError.message : "";
+
   const currentEmailSettingsSaveState =
     emailSettingsSaveState.accountId === accountId
       ? emailSettingsSaveState.status
       : "idle";
+
   const currentEmailSettingsSaveError =
     emailSettingsSaveError.accountId === accountId
       ? emailSettingsSaveError.message
       : "";
+
   const savedEmailSettings = {
     alertsEnabled,
     enabled: emailAlertsEnabled,
     preferences: getDefaultEmailPreferences(emailAlertPreferences),
     location: monitoringLocation || emailAlertLocation || selectedLocation,
   };
-  const emailDraft = emailSettingsDraft?.accountId === accountId
-    ? emailSettingsDraft.value
-    : savedEmailSettings;
+
+  const emailDraft =
+    emailSettingsDraft?.accountId === accountId
+      ? emailSettingsDraft.value
+      : savedEmailSettings;
+
   const emailSettingsDirty = !areEmailAlertSettingsEqual(
     emailDraft,
     savedEmailSettings
   );
+
   const emailMonitorLocation = emailDraft.location
     ? [
         emailDraft.location.name,
         emailDraft.location.admin1,
         emailDraft.location.country,
-      ].filter(Boolean).join(", ")
+      ]
+        .filter(Boolean)
+        .join(", ")
     : "Choose a location to monitor";
+
   const selectedLocationDiffersFromEmailLocation = Boolean(
     emailDraft.location &&
-    (
-    Math.round(Number(emailDraft.location.latitude) * 1000000) !==
-      Math.round(Number(selectedLocation.latitude) * 1000000) ||
-    Math.round(Number(emailDraft.location.longitude) * 1000000) !==
-      Math.round(Number(selectedLocation.longitude) * 1000000)
-    )
+      (Math.round(Number(emailDraft.location.latitude) * 1000000) !==
+        Math.round(Number(selectedLocation.latitude) * 1000000) ||
+        Math.round(Number(emailDraft.location.longitude) * 1000000) !==
+          Math.round(Number(selectedLocation.longitude) * 1000000))
   );
+
   const historyItems = useMemo(() => {
     const savedNotifications = notifications.map((item) => ({
       ...item,
       isNotification: true,
     }));
+
     const notificationIds = new Set(
       savedNotifications.map((item) => item.id)
     );
+
     const legacyHistory = history
       .filter((item) => !notificationIds.has(item.id))
       .map((item) => ({ ...item, isNotification: false }));
+
     return [...savedNotifications, ...legacyHistory].sort(
       (left, right) =>
         new Date(right.created_at || right.timestamp).getTime() -
@@ -221,10 +233,17 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
   }, [history, notifications]);
 
   const aqiAlert = useMemo(() => getAQIAlert(aqi), [aqi]);
-  const alertRequestKey = JSON.stringify([accountId, Number(aqi), pollutants]);
+
+  const alertRequestKey = JSON.stringify([
+    accountId,
+    Number(aqi),
+    pollutants,
+  ]);
+
   const alertStateMatches = alertState.requestKey === alertRequestKey;
   const alertResult = alertStateMatches ? alertState.result : null;
   const alertRequestError = alertStateMatches ? alertState.error : "";
+
   const activeAlerts = useMemo(
     () => alertResult?.alerts || [],
     [alertResult]
@@ -232,17 +251,37 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
 
   useEffect(() => {
     let active = true;
-    if (aqi == null || !Number.isFinite(Number(aqi))) return () => { active = false; };
-    const requestKey = JSON.stringify([accountId, Number(aqi), pollutants]);
+
+    if (aqi == null || !Number.isFinite(Number(aqi))) {
+      return () => {
+        active = false;
+      };
+    }
+
+    const requestKey = JSON.stringify([
+      accountId,
+      Number(aqi),
+      pollutants,
+    ]);
+
     getPersonalizedAlerts(Number(aqi), pollutants)
       .then((response) => {
         if (active) {
-          setAlertState({ requestKey, result: response.data, error: "" });
+          setAlertState({
+            requestKey,
+            result: response.data,
+            error: "",
+          });
         }
       })
       .catch((requestError) => {
         if (!active) return;
-        console.error("Could not load profile-aware pollution alerts:", requestError);
+
+        console.error(
+          "Could not load profile-aware pollution alerts:",
+          requestError
+        );
+
         setAlertState({
           requestKey,
           result: null,
@@ -252,7 +291,9 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
         });
       });
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [accountId, aqi, alertRequestKey, pollutants]);
 
   useEffect(() => {
@@ -261,9 +302,12 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
       alertsLoading ||
       !alertsEnabled ||
       !alertResult
-    ) return;
+    ) {
+      return;
+    }
 
     let active = true;
+
     recordPollutionAlertEvent(
       activeAlerts.map(({ id, title }) => ({ id, title }))
     ).catch(() => {
@@ -288,21 +332,18 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
     alertResult,
   ]);
 
-  const handleAlertsEnabledChange = (enabled) => {
-    updateEmailDraft((previous) => ({
-      ...previous,
-      alertsEnabled: enabled,
-    }));
-  };
-
   const updateEmailDraft = (update) => {
     if (emailSettingsSaveInFlight.current) return;
+
     setEmailSettingsSaveState({ accountId, status: "dirty" });
     setEmailSettingsSaveError({ accountId, message: "" });
+
     setEmailSettingsDraft((previous) => {
-      const current = previous?.accountId === accountId
-        ? previous.value
-        : savedEmailSettings;
+      const current =
+        previous?.accountId === accountId
+          ? previous.value
+          : savedEmailSettings;
+
       return {
         accountId,
         value: update(current),
@@ -310,13 +351,23 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
     });
   };
 
+  const handleAlertsEnabledChange = (enabled) => {
+    updateEmailDraft((previous) => ({
+      ...previous,
+      alertsEnabled: enabled,
+    }));
+  };
+
   const handleSaveEmailSettings = async (event) => {
     event.preventDefault();
+
     if (emailSettingsSaveInFlight.current) return;
+
     emailSettingsSaveInFlight.current = true;
     setEmailSettingsSaving(true);
     setEmailSettingsSaveState({ accountId, status: "dirty" });
     setEmailSettingsSaveError({ accountId, message: "" });
+
     try {
       await savePollutionNotificationSettings({
         alerts_enabled: emailDraft.alertsEnabled,
@@ -324,10 +375,15 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
         email_alert_preferences: emailDraft.preferences,
         location: emailDraft.location,
       });
+
       setEmailSettingsDraft({ accountId, value: emailDraft });
       setEmailSettingsSaveState({ accountId, status: "saved" });
     } catch (error) {
-      console.error("Could not save pollution notification settings:", error);
+      console.error(
+        "Could not save pollution notification settings:",
+        error
+      );
+
       setEmailSettingsSaveError({
         accountId,
         message:
@@ -342,8 +398,10 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
 
   const handleDeleteHistoryItem = async (id) => {
     setActionError(null);
+
     try {
       const item = historyItems.find((entry) => entry.id === id);
+
       if (item?.isNotification) {
         await deletePollutionNotification(id);
       } else {
@@ -359,6 +417,7 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
 
   const handleClearHistory = async () => {
     setActionError(null);
+
     try {
       await clearPollutionAlertHistory();
     } catch {
@@ -397,37 +456,11 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
 
   const handleRefreshNotifications = async () => {
     setActionError(null);
+
     try {
       await refreshPollutionNotifications();
     } catch {
       // The provider records and exposes the refresh failure.
-    }
-  };
-
-  const handleTestEmail = async () => {
-    if (testEmailInFlight.current) return;
-    testEmailInFlight.current = true;
-    setTestEmailMessage("");
-    setTestEmailError(false);
-    setTestEmailSending(true);
-    try {
-      const response = await sendPollutionAlertTestEmail();
-      if (response?.accepted !== true) {
-        throw new Error("The email provider did not confirm acceptance.");
-      }
-      setTestEmailMessage(
-        response.message || "The email provider accepted the test message."
-      );
-    } catch (error) {
-      setTestEmailMessage(
-        error.response?.data?.error ||
-          error.message ||
-          "The test email could not be accepted. Try again later."
-      );
-      setTestEmailError(true);
-    } finally {
-      testEmailInFlight.current = false;
-      setTestEmailSending(false);
     }
   };
 
@@ -450,7 +483,11 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
     <section className={`pollution-alert pollution-alert-${aqiAlert.level}`}>
       <div className="pollution-alert-header">
         <div className="pollution-alert-icon">
-          {hasCriticalAQI ? <AlertTriangle size={24} /> : <ShieldCheck size={24} />}
+          {hasCriticalAQI ? (
+            <AlertTriangle size={24} />
+          ) : (
+            <ShieldCheck size={24} />
+          )}
         </div>
 
         <div>
@@ -459,7 +496,9 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
             {[selectedLocation.name, selectedLocation.admin1, selectedLocation.country]
               .filter(Boolean)
               .join(", ")}
-            {selectedLocationSource === "fallback" ? " · Bengaluru fallback" : " · regional model estimate"}
+            {selectedLocationSource === "fallback"
+              ? " · Bengaluru fallback"
+              : " · regional model estimate"}
           </p>
         </div>
       </div>
@@ -512,6 +551,7 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
           Sign in to manage notification channels and save alert history.
         </p>
       )}
+
       {isAuthenticated && (
         <form
           className="pollution-email-settings notification-settings"
@@ -534,25 +574,51 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
               {alertsError}
             </p>
           )}
+
           {alertsLoading ? (
             <p role="status">Loading saved notification settings…</p>
           ) : alertsError ? null : (
             <>
-              <NotificationToggle
-                label="In-app notifications"
-                checked={emailDraft.alertsEnabled}
-                disabled={emailSettingsSaving}
-                onChange={handleAlertsEnabledChange}
-              />
-              <NotificationToggle
-                label="Send pollution alerts to my registered email"
-                checked={emailVerified && emailDraft.enabled}
-                disabled={!emailVerified || emailSettingsSaving}
-                onChange={(enabled) => updateEmailDraft((previous) => ({
-                  ...previous,
-                  enabled,
-                }))}
-              />
+              <div className="notification-channel-row">
+                <span className="notification-status-icon">
+                  <Bell size={16} aria-hidden="true" />
+                </span>
+                <div>
+                  <strong>In-app notifications</strong>
+                  <small>Threshold alerts inside AIGuard.</small>
+                </div>
+                <NotificationToggle
+                  checked={emailDraft.alertsEnabled}
+                  ariaLabel="In-app notifications"
+                  disabled={emailSettingsSaving}
+                  onChange={handleAlertsEnabledChange}
+                />
+              </div>
+
+              <div className="notification-channel-row">
+                <span className="notification-status-icon">
+                  <Mail size={16} aria-hidden="true" />
+                </span>
+                <div>
+                  <strong>Pollution alert emails</strong>
+                  <small>
+                    {emailVerified
+                      ? "Send threshold alerts to your registered email."
+                      : "Verify your email to enable this channel."}
+                  </small>
+                </div>
+                <NotificationToggle
+                  checked={emailVerified && emailDraft.enabled}
+                  ariaLabel="Pollution alert emails"
+                  disabled={!emailVerified || emailSettingsSaving}
+                  onChange={(enabled) =>
+                    updateEmailDraft((previous) => ({
+                      ...previous,
+                      enabled,
+                    }))
+                  }
+                />
+              </div>
 
               <div className="notification-settings-status-grid">
                 <div className="notification-status-card">
@@ -560,7 +626,9 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
                     <Mail size={16} aria-hidden="true" />
                   </span>
                   <div>
-                    <strong>{registeredEmail || "Registered email unavailable"}</strong>
+                    <strong>
+                      {registeredEmail || "Registered email unavailable"}
+                    </strong>
                     <small>
                       {emailVerified
                         ? "Email verified"
@@ -568,6 +636,7 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
                     </small>
                   </div>
                 </div>
+
                 <div className="notification-status-card">
                   <span className="notification-status-icon">
                     <Send size={16} aria-hidden="true" />
@@ -604,30 +673,37 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
                     <small>{emailMonitorLocation}</small>
                   </div>
                 </div>
+
                 <button
                   type="button"
                   className="notification-secondary-button"
                   disabled={emailSettingsSaving}
-                  onClick={() => updateEmailDraft((previous) => ({
-                    ...previous,
-                    location: selectedLocation,
-                  }))}
+                  onClick={() =>
+                    updateEmailDraft((previous) => ({
+                      ...previous,
+                      location: selectedLocation,
+                    }))
+                  }
                 >
                   Use selected app location
                 </button>
               </div>
+
               {selectedLocationDiffersFromEmailLocation && (
                 <p className="pollution-email-status" role="status">
                   Monitoring uses its saved location until you choose the
                   selected app location and save.
                 </p>
               )}
+
               {!emailVerified && (
                 <p className="notification-inline-warning" role="status">
-                  Email notifications are disabled until {registeredEmail || "your registered address"} is verified.
+                  Email notifications are disabled until{" "}
+                  {registeredEmail || "your registered address"} is verified.
                   In-app notifications can still be enabled independently.
                 </p>
               )}
+
               {emailDraft.enabled && emailVerified && (
                 <p className="notification-inline-message" role="status">
                   Eligible email alerts are deferred from 22:00 to 07:00 in
@@ -645,37 +721,23 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
                     disabled={emailSettingsSaving || !emailSettingsDirty}
                     aria-busy={emailSettingsSaving}
                   >
-                    {emailSettingsSaving ? "Saving..." : emailSettingsDirty ? (
-                      "Save Notification Settings"
-                    ) : (
-                      <>
-                        <Check size={15} aria-hidden="true" />
-                        Saved
-                      </>
-                    )}
+                    {emailSettingsSaving
+                      ? "Saving..."
+                      : emailSettingsDirty
+                        ? "Save Notification Settings"
+                        : (
+                          <>
+                            <Check size={15} aria-hidden="true" />
+                            Saved
+                          </>
+                        )}
                   </button>
                 )}
-                <button
-                  type="button"
-                  className="notification-secondary-button"
-                  disabled={!emailVerified || testEmailSending}
-                  onClick={handleTestEmail}
-                >
-                  <Send size={15} aria-hidden="true" />
-                  {testEmailSending ? "Sending..." : "Send Test Email"}
-                </button>
               </div>
+
               {currentEmailSettingsSaveError && (
                 <p className="pollution-alert-error" role="alert">
                   {currentEmailSettingsSaveError}
-                </p>
-              )}
-              {testEmailMessage && (
-                <p
-                  className={`notification-inline-message${testEmailError ? " notification-test-email-error" : ""}`}
-                  role={testEmailError ? "alert" : "status"}
-                >
-                  {testEmailMessage}
                 </p>
               )}
             </>
@@ -694,6 +756,7 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
               {unreadNotificationCount} unread
             </span>
           </div>
+
           <div className="notification-history-actions">
             <button
               type="button"
@@ -706,6 +769,7 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
             >
               <RefreshCw size={15} />
             </button>
+
             {unreadNotificationCount > 0 && (
               <button
                 type="button"
@@ -716,6 +780,7 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
                 Mark all read
               </button>
             )}
+
             {historyItems.length > 0 && (
               <button
                 type="button"
@@ -734,18 +799,25 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
             Refreshing notification history…
           </p>
         )}
+
         {notificationsError && (
           <p role="alert" className="pollution-alert-error">
             {notificationsError}
           </p>
         )}
+
         {alertsLoading ? (
           <p>Loading saved alert history...</p>
         ) : historyItems.length === 0 ? (
           <div className="notification-empty-state">
-            <span><Bell size={20} aria-hidden="true" /></span>
+            <span>
+              <Bell size={20} aria-hidden="true" />
+            </span>
             <strong>You’re all caught up</strong>
-            <p>New alerts will appear here when a configured threshold is crossed.</p>
+            <p>
+              New alerts will appear here when a configured threshold is
+              crossed.
+            </p>
           </div>
         ) : (
           historyItems.map((item) => (
@@ -756,19 +828,32 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
               <div className="pollution-history-item-heading">
                 <div className="notification-history-item-title">
                   <strong>{item.title}</strong>
+
                   {item.in_app_enabled && (
-                    <small className="pollution-history-channel">In-app</small>
+                    <small className="pollution-history-channel">
+                      In-app
+                    </small>
                   )}
+
                   {item.email_status === "sent" && (
-                    <small className="pollution-history-channel">Email accepted</small>
+                    <small className="pollution-history-channel">
+                      Email accepted
+                    </small>
                   )}
+
                   {item.email_status === "pending" && (
-                    <small className="notification-delivery-pending">Email pending</small>
+                    <small className="notification-delivery-pending">
+                      Email pending
+                    </small>
                   )}
+
                   {item.email_status === "failed" && (
-                    <small className="notification-delivery-failed">Email failed</small>
+                    <small className="notification-delivery-failed">
+                      Email failed
+                    </small>
                   )}
                 </div>
+
                 <div className="notification-history-item-actions">
                   {item.in_app_enabled && !item.read_at && (
                     <button
@@ -781,6 +866,7 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
                       <Check size={16} />
                     </button>
                   )}
+
                   <button
                     type="button"
                     className="pollution-delete-history-item"
@@ -793,7 +879,9 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
                 </div>
               </div>
 
-              <small>{formatTime(item.created_at || item.timestamp)}</small>
+              <small>
+                {formatTime(item.created_at || item.timestamp)}
+              </small>
 
               {item.details?.length > 0 && (
                 <ul>
@@ -802,6 +890,7 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
                   ))}
                 </ul>
               )}
+
               {item.email_error_type && (
                 <small className="notification-delivery-failed">
                   Last email attempt: {item.email_error_type}
@@ -817,7 +906,6 @@ function PollutionAlerts({ aqi, category, pollutants = EMPTY_POLLUTANTS }) {
           {currentActionError || alertRequestError}
         </p>
       )}
-
     </section>
   );
 }

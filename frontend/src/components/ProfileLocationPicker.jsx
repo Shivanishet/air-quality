@@ -76,32 +76,57 @@ export default function ProfileLocationPicker({
       <label htmlFor={`${idPrefix}-location`}>
         Main city or location <span>{required ? "Required" : "Optional"}</span>
       </label>
-      <div className="profile-location-search" role="search">
-        <input
-          id={`${idPrefix}-location`}
-          type="search"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            if (event.target.value !== value?.name) {
-              onSelect(null);
-            }
-            setResults([]);
-            setError("");
-          }}
-          onKeyDown={handleSearchKeyDown}
-          placeholder="Search for a city"
-          autoComplete="address-level2"
-          aria-required={required}
-        />
-        <button
-          type="button"
-          className="btn-secondary"
-          onClick={() => void search()}
-          disabled={loading}
-        >
-          {loading ? "Searching..." : "Search"}
-        </button>
+      <div className="profile-location-search-wrap">
+        <div className="profile-location-search" role="search">
+          <input
+            id={`${idPrefix}-location`}
+            type="search"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              if (event.target.value !== value?.name) {
+                onSelect(null);
+              }
+              setResults([]);
+              setError("");
+            }}
+            onKeyDown={handleSearchKeyDown}
+            placeholder="Search for a city"
+            autoComplete="address-level2"
+            aria-required={required}
+          />
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => void search()}
+            disabled={loading}
+          >
+            {loading ? "Searching..." : "Search"}
+          </button>
+        </div>
+        {results.length > 0 && (
+          <ul className="profile-location-results" aria-label="Location results">
+            {results.map((city) => (
+              <li
+                key={`${city.name}-${city.admin1}-${city.country}-${city.latitude}`}
+              >
+                <button type="button" onClick={() => select(city)}>
+                  <strong>{city.name}</strong>
+                  <span>
+                    {[
+                      city.locality,
+                      city.district,
+                      city.city,
+                      city.admin1,
+                      city.country,
+                    ].filter((part, index, parts) => part && parts.indexOf(part) === index)
+                      .join(", ")}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       {required && !value?.name && (
         <p className="profile-location-hint">
@@ -116,29 +141,6 @@ export default function ProfileLocationPicker({
         </p>
       )}
       {error && <p className="health-error" role="status">{error}</p>}
-      {results.length > 0 && (
-        <ul className="profile-location-results" aria-label="Location results">
-          {results.map((city) => (
-            <li
-              key={`${city.name}-${city.admin1}-${city.country}-${city.latitude}`}
-            >
-              <button type="button" onClick={() => select(city)}>
-                <strong>{city.name}</strong>
-                <span>
-                  {[
-                    city.locality,
-                    city.district,
-                    city.city,
-                    city.admin1,
-                    city.country,
-                  ].filter((part, index, parts) => part && parts.indexOf(part) === index)
-                    .join(", ")}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }

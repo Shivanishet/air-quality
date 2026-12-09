@@ -112,12 +112,7 @@ function PollutionTrends() {
 
   return (
     <section className="pollution-trends-section">
-      {trends && (
-        <p className="trend-data-note">
-          {trends.data_source}. {trends.measurement_basis}
-          {trends.data_window ? ` ${trends.data_window}` : ""}
-        </p>
-      )}
+     
 
       <div className="trend-date-filter">
         <div>

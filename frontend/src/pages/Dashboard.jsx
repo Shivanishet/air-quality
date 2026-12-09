@@ -693,16 +693,8 @@ function Dashboard() {
       <section
         className="today-decision-grid"
         aria-label="Today's activity recommendations"
-        style={{ gridTemplateColumns: "minmax(0, 1fr)" }}
       >
-        <div
-          className="today-panel today-activity-panel"
-          style={{
-            width: "100%",
-            maxWidth: "960px",
-            justifySelf: "center",
-          }}
-        >
+        <div className="today-panel today-activity-panel">
           <div className="today-panel-heading">
             <div>
               <p className="eyebrow">Make A Plan</p>

@@ -9,6 +9,7 @@ import {
   Pencil,
   Plus,
   Trash2,
+  X,
 } from "lucide-react";
 import {
   getForecast,
@@ -35,29 +36,28 @@ const ACTIVITY_LABELS = {
   jogging: "Jogging",
   outdoor_work: "Outdoor Exercise",
 };
+
 const ACTIVITY_ICONS = {
   walking: Footprints,
   running: ActivityIcon,
   cycling: Bike,
   outdoor_work: BriefcaseBusiness,
 };
+
 const EMPTY_ACTIVITY_PREFERENCES = Object.freeze({});
 const EMPTY_FORECAST = Object.freeze([]);
 const FORECAST_REFRESH_INTERVAL_MS = 15 * 60 * 1000;
 const CUSTOM_ACTIVITY = "custom";
 
-// Get AQI category.
 function getAQICategory(aqi) {
   if (aqi <= 50) return "Good";
   if (aqi <= 100) return "Moderate";
   if (aqi <= 150) return "Unhealthy for sensitive groups";
   if (aqi <= 200) return "Unhealthy";
   if (aqi <= 300) return "Very unhealthy";
-
   return "Hazardous";
 }
 
-// Format forecast time.
 function formatTime(dateString, timeZone) {
   return new Date(dateString).toLocaleTimeString([], {
     timeZone,
@@ -113,6 +113,7 @@ function getRecommendedScheduleEntry(slot) {
   const startTimestamp = Date.parse(slot.start);
   const endTimestamp = Date.parse(slot.end);
   const nowTimestamp = Date.now();
+
   if (
     !Number.isFinite(startTimestamp) ||
     !Number.isFinite(endTimestamp) ||
@@ -137,27 +138,35 @@ function getRecommendedScheduleEntry(slot) {
     minute: "2-digit",
     hourCycle: "h23",
   });
-  const getParts = (timestamp) => Object.fromEntries(
-    formatter.formatToParts(new Date(timestamp))
-      .filter((part) => part.type !== "literal")
-      .map((part) => [part.type, part.value])
-  );
+
+  const getParts = (timestamp) =>
+    Object.fromEntries(
+      formatter
+        .formatToParts(new Date(timestamp))
+        .filter((part) => part.type !== "literal")
+        .map((part) => [part.type, part.value])
+    );
+
   const startParts = getParts(startTimestamp);
   const endParts = getParts(endTimestamp);
+
   const localStartDate =
     `${startParts.year}-${startParts.month}-${startParts.day}`;
+
   if (
     localStartDate !== slot.scheduledDate ||
     startParts.weekday.toLowerCase() !== slot.day
   ) {
     throw new Error("The recommended slot date no longer matches your schedule.");
   }
+
   const startHour = Number(startParts.hour);
-  const endDate =
-    `${endParts.year}-${endParts.month}-${endParts.day}`;
-  const roundedEndHour = endDate !== slot.scheduledDate
-    ? 24
-    : Number(endParts.hour) + (Number(endParts.minute) > 0 ? 1 : 0);
+  const endDate = `${endParts.year}-${endParts.month}-${endParts.day}`;
+
+  const roundedEndHour =
+    endDate !== slot.scheduledDate
+      ? 24
+      : Number(endParts.hour) + (Number(endParts.minute) > 0 ? 1 : 0);
 
   return {
     day: slot.day,
@@ -194,8 +203,10 @@ function getScheduleEntryDetails(entry) {
 }
 
 function scheduleEntryMatches(first, second) {
-  return JSON.stringify(getScheduleEntryDetails(first)) ===
-    JSON.stringify(getScheduleEntryDetails(second));
+  return (
+    JSON.stringify(getScheduleEntryDetails(first)) ===
+    JSON.stringify(getScheduleEntryDetails(second))
+  );
 }
 
 function getActivityIcon(activity) {
@@ -224,8 +235,10 @@ function SmartActivityPlanner() {
     deleteActivityScheduleEntry,
     refreshActivityPreferences,
   } = useUserPreferences();
+
   const activityPreferences =
     savedActivityPreferences || EMPTY_ACTIVITY_PREFERENCES;
+
   const healthProfile = useMemo(
     () => savedHealthProfile || {},
     [savedHealthProfile]
@@ -238,6 +251,7 @@ function SmartActivityPlanner() {
     status: "loading",
     error: "",
   });
+
   const [planningNow, setPlanningNow] = useState(() => new Date());
   const [scheduleError, setScheduleError] = useState("");
   const [scheduleValidationErrors, setScheduleValidationErrors] = useState([]);
@@ -247,19 +261,36 @@ function SmartActivityPlanner() {
   const [editingScheduleEntryIndex, setEditingScheduleEntryIndex] = useState(null);
   const [draftSchedule, setDraftSchedule] = useState(null);
   const scheduleSaveInProgress = useRef(false);
+
   const [thresholdState, setThresholdState] = useState({
     profile: null,
     signature: "",
     values: {},
     error: "",
   });
+
   const nextScheduleDraftId = useRef(0);
+
+  // Add Activity modal state.
+  const [isAddActivityModalOpen, setIsAddActivityModalOpen] = useState(false);
+  const [newActivityError, setNewActivityError] = useState("");
+  const [newActivityDraft, setNewActivityDraft] = useState({
+    day: "monday",
+    activity: "walking",
+    custom_activity_name: "",
+    start_hour: "7",
+    end_hour: "8",
+    duration_minutes: "30",
+    notes: "",
+  });
 
   useEffect(() => {
     const refreshCurrentTime = () => setPlanningNow(new Date());
+
     const refreshWhenVisible = () => {
       if (document.visibilityState === "visible") refreshCurrentTime();
     };
+
     const timer = window.setInterval(refreshCurrentTime, 60 * 1000);
     window.addEventListener("focus", refreshCurrentTime);
     document.addEventListener("visibilitychange", refreshWhenVisible);
@@ -283,6 +314,7 @@ function SmartActivityPlanner() {
     setSavingPreferences(true);
     return true;
   };
+
   const endScheduleSave = () => {
     scheduleSaveInProgress.current = false;
     setSavingPreferences(false);
@@ -290,6 +322,7 @@ function SmartActivityPlanner() {
 
   const legacyActivity = activityPreferences.activity;
   const legacyDuration = activityPreferences.duration;
+
   const savedSchedule = useMemo(() => {
     if (Array.isArray(activityPreferences.schedule)) {
       return activityPreferences.schedule.map((entry) => ({
@@ -300,62 +333,87 @@ function SmartActivityPlanner() {
             : entry.day,
       }));
     }
+
     if (legacyActivity) {
-      return [{
-        day: "monday",
-        activity: legacyActivity,
-        start_hour: 6,
-        end_hour: 8,
-        duration_minutes: (legacyDuration || 1) * 60,
-      }];
+      return [
+        {
+          day: "monday",
+          activity: legacyActivity,
+          start_hour: 6,
+          end_hour: 8,
+          duration_minutes: (legacyDuration || 1) * 60,
+        },
+      ];
     }
+
     return [];
   }, [activityPreferences, legacyActivity, legacyDuration]);
+
   const schedule = draftSchedule ?? savedSchedule;
+
   const getScheduleFieldError = (index, field) =>
     scheduleValidationErrors.find(
       (errorItem) => errorItem.index === index && errorItem.field === field
     )?.message || "";
+
   const forecastLocationKey =
     `${selectedLocation.latitude},${selectedLocation.longitude}`;
+
   const hasCurrentLocationForecast =
     forecastState.locationKey === forecastLocationKey;
+
   const forecast = hasCurrentLocationForecast
     ? forecastState.forecast
     : EMPTY_FORECAST;
+
   const loading =
     !hasCurrentLocationForecast || forecastState.status === "loading";
+
   const error = hasCurrentLocationForecast ? forecastState.error : "";
+
   const thresholdSignature = useMemo(() => {
     const requestKeys = new Set();
+
     for (const rawEntry of savedSchedule) {
       const { schedule: [entry] = [] } = normalizeWeeklySchedule([rawEntry]);
+
       if (!entry || entry.activity === CUSTOM_ACTIVITY) continue;
-      requestKeys.add(getThresholdKey(entry.activity, entry.duration_minutes));
+
+      requestKeys.add(
+        getThresholdKey(entry.activity, entry.duration_minutes)
+      );
     }
+
     return [...requestKeys].sort().join("|");
   }, [savedSchedule]);
+
   const thresholdRequests = useMemo(
-    () => thresholdSignature
-      ? thresholdSignature.split("|").map((key) => {
-          const separatorIndex = key.lastIndexOf(":");
-          return {
-            key,
-            activity: key.slice(0, separatorIndex),
-            durationMinutes: Number(key.slice(separatorIndex + 1)),
-          };
-        })
-      : [],
+    () =>
+      thresholdSignature
+        ? thresholdSignature.split("|").map((key) => {
+            const separatorIndex = key.lastIndexOf(":");
+
+            return {
+              key,
+              activity: key.slice(0, separatorIndex),
+              durationMinutes: Number(key.slice(separatorIndex + 1)),
+            };
+          })
+        : [],
     [thresholdSignature]
   );
+
   const thresholdStateMatches =
     thresholdState.profile === healthProfile &&
     thresholdState.signature === thresholdSignature;
+
   const activityThresholds = useMemo(
-    () => thresholdStateMatches ? thresholdState.values : {},
+    () => (thresholdStateMatches ? thresholdState.values : {}),
     [thresholdState.values, thresholdStateMatches]
   );
+
   const thresholdsError = thresholdStateMatches ? thresholdState.error : "";
+
   const thresholdsLoading =
     !healthProfileLoading &&
     thresholdRequests.length > 0 &&
@@ -365,6 +423,7 @@ function SmartActivityPlanner() {
     if (!draftSchedule) {
       setDraftSchedule(savedSchedule.map((entry) => withDraftId(entry)));
     }
+
     setIsEditingSchedule(true);
     setEditingScheduleEntryIndex(index);
     setScheduleError("");
@@ -374,6 +433,7 @@ function SmartActivityPlanner() {
 
   const cancelEditingSchedule = () => {
     if (!window.confirm("Discard your unsaved weekly schedule changes?")) return;
+
     setDraftSchedule(null);
     setIsEditingSchedule(false);
     setEditingScheduleEntryIndex(null);
@@ -384,7 +444,9 @@ function SmartActivityPlanner() {
 
   const saveSchedule = async () => {
     if (scheduleSaveInProgress.current) return;
+
     const result = normalizeWeeklySchedule(schedule);
+
     if (!result.schedule) {
       setScheduleError(result.error);
       setScheduleValidationErrors(result.errors || []);
@@ -393,35 +455,48 @@ function SmartActivityPlanner() {
     }
 
     if (!beginScheduleSave()) return;
+
     setScheduleError("");
     setScheduleValidationErrors([]);
     setScheduleMessage("");
+
     try {
       const nextIds = new Set(
         result.schedule.map((entry) => entry.id).filter(Boolean)
       );
+
       const removedEntries = savedSchedule.filter(
         (entry) => entry.id && !nextIds.has(entry.id)
       );
+
       const changedEntries = result.schedule.filter((entry) => {
         if (!entry.id) return false;
-        const previous = savedSchedule.find((item) => item.id === entry.id);
+
+        const previous = savedSchedule.find(
+          (item) => item.id === entry.id
+        );
+
         return previous && !scheduleEntryMatches(previous, entry);
       });
+
       const addedEntries = result.schedule.filter((entry) => !entry.id);
 
       for (const entry of removedEntries) {
         await deleteActivityScheduleEntry(entry.id);
       }
+
       for (const entry of changedEntries) {
         await updateActivityScheduleEntry(entry.id, entry);
       }
+
       for (const entry of addedEntries) {
         await createActivityScheduleEntry(entry);
       }
+
       const refreshed = await refreshActivityPreferences();
       const confirmed = normalizeWeeklySchedule(refreshed?.schedule);
       const persistedSchedule = confirmed.schedule;
+
       if (
         !persistedSchedule ||
         persistedSchedule.length !== result.schedule.length ||
@@ -436,6 +511,7 @@ function SmartActivityPlanner() {
       ) {
         throw new Error("The server did not confirm all schedule changes.");
       }
+
       setDraftSchedule(null);
       setIsEditingSchedule(false);
       setEditingScheduleEntryIndex(null);
@@ -447,8 +523,12 @@ function SmartActivityPlanner() {
         setIsEditingSchedule(false);
         setEditingScheduleEntryIndex(null);
       } catch (refreshError) {
-        console.error("Could not reload the saved activity schedule:", refreshError);
+        console.error(
+          "Could not reload the saved activity schedule:",
+          refreshError
+        );
       }
+
       setScheduleError(
         requestError.response?.data?.error ||
           requestError.message ||
@@ -462,6 +542,7 @@ function SmartActivityPlanner() {
   const updateScheduleEntry = (index, field, value) => {
     setScheduleValidationErrors([]);
     setScheduleError("");
+
     setDraftSchedule((previous) => {
       if (
         previous[index]?.scheduled_date &&
@@ -469,85 +550,145 @@ function SmartActivityPlanner() {
       ) {
         return updateDateSpecificScheduleEntry(previous, index, field, value);
       }
+
       return updateWeeklyScheduleEntry(previous, index, field, value);
     });
   };
 
+  // Open the centered Add Activity modal.
   const addScheduleEntry = (day = "monday") => {
-    if (savingPreferences || activityPreferencesLoading || activityPreferencesError) {
+    if (
+      savingPreferences ||
+      activityPreferencesLoading ||
+      activityPreferencesError ||
+      schedule.length >= 21
+    ) {
       return;
     }
-    const targetDay = typeof day === "string" ? day : "monday";
-    const initialEntries = draftSchedule
-      ? [...draftSchedule]
-      : savedSchedule.map((entry) => withDraftId(entry));
-    const entry = withDraftId({
-      day: targetDay,
+
+    setNewActivityDraft({
+      day: WEEKDAYS.includes(day) ? day : "monday",
       activity: "walking",
-      start_hour: 7,
-      end_hour: 8,
-      duration_minutes: 30,
+      custom_activity_name: "",
+      start_hour: "7",
+      end_hour: "8",
+      duration_minutes: "30",
       notes: "",
     });
-    setDraftSchedule((previous) => [
-      ...(previous ?? initialEntries),
-      entry,
+
+    setNewActivityError("");
+    setIsAddActivityModalOpen(true);
+  };
+
+  // Add the new activity to the unsaved draft.
+  const saveNewActivity = () => {
+    const entry = {
+      day: newActivityDraft.day,
+      activity: newActivityDraft.activity,
+      custom_activity_name:
+        newActivityDraft.activity === CUSTOM_ACTIVITY
+          ? newActivityDraft.custom_activity_name.trim()
+          : "",
+      start_hour: Number(newActivityDraft.start_hour),
+      end_hour: Number(newActivityDraft.end_hour),
+      duration_minutes: Number(newActivityDraft.duration_minutes),
+      notes: newActivityDraft.notes.trim(),
+    };
+
+    const existingWithIds = schedule.map((item) => withDraftId(item));
+    const validation = normalizeWeeklySchedule([...existingWithIds, entry]);
+
+    if (!validation.schedule) {
+      setNewActivityError(
+        validation.error || "Please check the activity details."
+      );
+      return;
+    }
+
+    setDraftSchedule([
+      ...existingWithIds,
+      withDraftId(entry),
     ]);
-    setEditingScheduleEntryIndex(
-      isEditingSchedule && editingScheduleEntryIndex === -1
-        ? -1
-        : initialEntries.length
-    );
+
     setIsEditingSchedule(true);
+    setEditingScheduleEntryIndex(null);
     setScheduleError("");
     setScheduleValidationErrors([]);
     setScheduleMessage("");
+    setNewActivityError("");
+    setIsAddActivityModalOpen(false);
   };
 
   const removeScheduleEntry = (index) => {
     if (savingPreferences) return;
+
     const entry = schedule[index];
-    if (!window.confirm(
-      `Remove ${getScheduleActivityLabel(entry)} from ${entry.day}?`
-    )) return;
+
+    if (
+      !window.confirm(
+        `Remove ${getScheduleActivityLabel(entry)} from ${entry.day}?`
+      )
+    ) {
+      return;
+    }
+
     setDraftSchedule((previous) =>
       previous.filter((_, entryIndex) => entryIndex !== index)
     );
+
     if (editingScheduleEntryIndex === index) {
       setEditingScheduleEntryIndex(null);
     } else if (editingScheduleEntryIndex > index) {
       setEditingScheduleEntryIndex(editingScheduleEntryIndex - 1);
     }
+
     setScheduleError("");
     setScheduleMessage("");
   };
 
   const removeSavedScheduleEntry = async (entryId) => {
     if (scheduleSaveInProgress.current) return;
+
     const entry = savedSchedule.find((item) => item.id === entryId);
+
     if (!entry) {
-      setScheduleError("This saved activity could not be identified. Reload the schedule and try again.");
+      setScheduleError(
+        "This saved activity could not be identified. Reload the schedule and try again."
+      );
       return;
     }
-    if (!window.confirm(
-      `Remove ${getScheduleActivityLabel(entry)} from ${entry.day}?`
-    )) return;
+
+    if (
+      !window.confirm(
+        `Remove ${getScheduleActivityLabel(entry)} from ${entry.day}?`
+      )
+    ) {
+      return;
+    }
 
     if (!beginScheduleSave()) return;
+
     setScheduleError("");
     setScheduleMessage("");
+
     let deleteConfirmed = false;
+
     try {
       await deleteActivityScheduleEntry(entryId);
       deleteConfirmed = true;
+
       const refreshed = await refreshActivityPreferences();
       const remaining = normalizeWeeklySchedule(refreshed?.schedule);
+
       if (
         !remaining.schedule ||
         remaining.schedule.some((item) => item.id === entryId)
       ) {
-        throw new Error("The server did not confirm removal of this activity.");
+        throw new Error(
+          "The server did not confirm removal of this activity."
+        );
       }
+
       setScheduleMessage("Activity removed from your weekly schedule.");
     } catch (requestError) {
       if (deleteConfirmed) {
@@ -555,11 +696,16 @@ function SmartActivityPlanner() {
           "Activity removed. The saved schedule could not be refreshed; reload to verify it."
         );
       }
+
       try {
         await refreshActivityPreferences();
       } catch (refreshError) {
-        console.error("Could not reload the saved activity schedule:", refreshError);
+        console.error(
+          "Could not reload the saved activity schedule:",
+          refreshError
+        );
       }
+
       setScheduleError(
         requestError.response?.data?.error ||
           requestError.message ||
@@ -573,14 +719,18 @@ function SmartActivityPlanner() {
   // Fetch AQI forecast.
   useEffect(() => {
     if (airQualityLocationLoading || healthProfileLoading) return undefined;
+
     let active = true;
     let requestPending = false;
 
     const fetchForecast = async () => {
       if (!active || requestPending) return;
+
       requestPending = true;
+
       try {
         const response = await getForecast(selectedLocation);
+
         if (!active) return;
 
         setForecastState({
@@ -589,7 +739,8 @@ function SmartActivityPlanner() {
           timeZone:
             response.data.timezone && response.data.timezone !== "auto"
               ? response.data.timezone
-              : selectedLocation.timezone && selectedLocation.timezone !== "auto"
+              : selectedLocation.timezone &&
+                  selectedLocation.timezone !== "auto"
                 ? selectedLocation.timezone
                 : "UTC",
           status: "loaded",
@@ -597,7 +748,9 @@ function SmartActivityPlanner() {
         });
       } catch (err) {
         if (!active) return;
+
         console.error("Planner forecast error:", err);
+
         setForecastState({
           locationKey: forecastLocationKey,
           forecast: [],
@@ -611,13 +764,18 @@ function SmartActivityPlanner() {
     };
 
     const refreshIfVisible = () => {
-      if (document.visibilityState === "visible") void fetchForecast();
+      if (document.visibilityState === "visible") {
+        void fetchForecast();
+      }
     };
+
     const timer = window.setTimeout(refreshIfVisible, 0);
+
     const interval = window.setInterval(
       refreshIfVisible,
       FORECAST_REFRESH_INTERVAL_MS
     );
+
     window.addEventListener("focus", refreshIfVisible);
     document.addEventListener("visibilitychange", refreshIfVisible);
 
@@ -637,17 +795,32 @@ function SmartActivityPlanner() {
 
   useEffect(() => {
     let active = true;
-    if (healthProfileLoading) return () => { active = false; };
-    if (!thresholdRequests.length) return () => { active = false; };
-    Promise.all(thresholdRequests.map(async (request) => {
-      const response = await getPersonalizedActivityThreshold(
-        request.activity,
-        request.durationMinutes
-      );
-      return [request.key, response.data];
-    }))
+
+    if (healthProfileLoading) {
+      return () => {
+        active = false;
+      };
+    }
+
+    if (!thresholdRequests.length) {
+      return () => {
+        active = false;
+      };
+    }
+
+    Promise.all(
+      thresholdRequests.map(async (request) => {
+        const response = await getPersonalizedActivityThreshold(
+          request.activity,
+          request.durationMinutes
+        );
+
+        return [request.key, response.data];
+      })
+    )
       .then((results) => {
         if (!active) return;
+
         setThresholdState({
           profile: healthProfile,
           signature: thresholdSignature,
@@ -657,7 +830,12 @@ function SmartActivityPlanner() {
       })
       .catch((requestError) => {
         if (!active) return;
-        console.error("Could not load personalized activity boundaries:", requestError);
+
+        console.error(
+          "Could not load personalized activity boundaries:",
+          requestError
+        );
+
         setThresholdState({
           profile: healthProfile,
           signature: thresholdSignature,
@@ -668,8 +846,15 @@ function SmartActivityPlanner() {
         });
       });
 
-    return () => { active = false; };
-  }, [healthProfile, healthProfileLoading, thresholdRequests, thresholdSignature]);
+    return () => {
+      active = false;
+    };
+  }, [
+    healthProfile,
+    healthProfileLoading,
+    thresholdRequests,
+    thresholdSignature,
+  ]);
 
   // Recommendations use only the last backend-confirmed schedule.
   const recommendedSlots = useMemo(() => {
@@ -698,31 +883,45 @@ function SmartActivityPlanner() {
 
   const scheduleDataLoading =
     activityPreferencesLoading && savedActivityPreferences == null;
+
   const scheduleUnavailable =
-    Boolean(activityPreferencesError) && savedActivityPreferences == null;
+    Boolean(activityPreferencesError) &&
+    savedActivityPreferences == null;
+
   const scheduleInteractionDisabled =
-    savingPreferences || activityPreferencesLoading || Boolean(activityPreferencesError);
+    savingPreferences ||
+    activityPreferencesLoading ||
+    Boolean(activityPreferencesError);
 
   return (
     <section className="planner-section">
       {thresholdsError && (
-        <p className="error-message" role="alert">{thresholdsError}</p>
+        <p className="error-message" role="alert">
+          {thresholdsError}
+        </p>
       )}
+
       <div className="weekly-schedule" id="weekly-schedule" tabIndex="-1">
         <div className="weekly-schedule-heading">
           <div>
             <h2>My Saved Weekly Schedule</h2>
-            <p>Plan your activities by weekday. Changes are saved to your account.</p>
+            <p>
+              Plan your activities by weekday. Changes are saved to your account.
+            </p>
           </div>
+
           <div className="weekly-schedule-heading-actions">
             {isEditingSchedule && (
               <span className="weekly-schedule-unsaved" role="status">
                 Unsaved changes
               </span>
             )}
+
             <span className="weekly-schedule-count">
-              {schedule.length} {schedule.length === 1 ? "activity" : "activities"}
+              {schedule.length}{" "}
+              {schedule.length === 1 ? "activity" : "activities"}
             </span>
+
             <button
               type="button"
               className="btn-secondary weekly-schedule-create"
@@ -734,7 +933,9 @@ function SmartActivityPlanner() {
               onClick={() => addScheduleEntry("monday")}
             >
               <Plus size={16} aria-hidden="true" />
-              {schedule.length === 0 ? "Create Weekly Schedule" : "Add Activity"}
+              {schedule.length === 0
+                ? "Create Weekly Schedule"
+                : "Add Activity"}
             </button>
           </div>
         </div>
@@ -745,462 +946,879 @@ function SmartActivityPlanner() {
             schedule controls are read-only until the connection is restored.
           </p>
         )}
+
         {scheduleDataLoading && (
           <p className="planner-note" role="status">
             Loading your saved schedule…
           </p>
         )}
+
         <div className="weekly-schedule-list">
-              {WEEKDAYS.map((day) => {
-                const dayEntries = schedule
-                  .map((entry, index) => ({ entry, index }))
-                  .filter(({ entry }) => entry.day === day);
-                return (
-                  <section className="weekly-schedule-day" key={day}>
-                    <div className="weekly-schedule-day-heading">
-                      <h3>{day.charAt(0).toUpperCase() + day.slice(1)}</h3>
-                      <button
-                        type="button"
-                        className="weekly-schedule-add"
-                        disabled={
-                          scheduleInteractionDisabled || schedule.length >= 21
-                        }
-                        onClick={() => addScheduleEntry(day)}
+          {WEEKDAYS.map((day) => {
+            const dayEntries = schedule
+              .map((entry, index) => ({ entry, index }))
+              .filter(({ entry }) => entry.day === day);
+
+            return (
+              <section className="weekly-schedule-day" key={day}>
+                <div className="weekly-schedule-day-heading">
+                  <h3>
+                    {day.charAt(0).toUpperCase() + day.slice(1)}
+                  </h3>
+
+                  <button
+                    type="button"
+                    className="weekly-schedule-add"
+                    disabled={
+                      scheduleInteractionDisabled || schedule.length >= 21
+                    }
+                    onClick={() => addScheduleEntry(day)}
+                  >
+                    <Plus size={15} aria-hidden="true" />
+                    Add Activity
+                  </button>
+                </div>
+
+                {dayEntries.length === 0 ? (
+                  !scheduleDataLoading &&
+                    !scheduleUnavailable && (
+                      <p className="weekly-schedule-empty">
+                        No activities planned. Add one for {day}.
+                      </p>
+                    )
+                ) : (
+                  dayEntries.map(({ entry, index }) => {
+                    const Icon = getActivityIcon(entry.activity);
+                    const activityLabel = getScheduleActivityLabel(entry);
+
+                    const isRowEditing =
+                      isEditingSchedule &&
+                      (editingScheduleEntryIndex === -1 ||
+                        editingScheduleEntryIndex === index);
+
+                    const isPresetDuration =
+                      entry.duration_minutes !== "" &&
+                      COMMON_SCHEDULE_DURATIONS.includes(
+                        Number(entry.duration_minutes)
+                      );
+
+                    const threshold =
+                      activityThresholds[
+                        getThresholdKey(
+                          entry.activity,
+                          entry.duration_minutes
+                        )
+                      ]?.recommended_aqi_threshold;
+
+                    const warning = getScheduleAQIWarning(
+                      entry,
+                      forecast,
+                      threshold
+                    );
+
+                    return (
+                      <div
+                        className="weekly-schedule-item"
+                        key={entry._draftId || `${day}-${index}`}
                       >
-                        <Plus size={15} aria-hidden="true" />
-                        Add Activity
-                      </button>
-                    </div>
-                    {dayEntries.length === 0 ? (
-                      !scheduleDataLoading && !scheduleUnavailable && (
-                        <p className="weekly-schedule-empty">
-                          No activities planned. Add one for {day}.
-                        </p>
-                      )
-                    ) : (
-                      dayEntries.map(({ entry, index }) => {
-                        const Icon = getActivityIcon(entry.activity);
-                        const activityLabel = getScheduleActivityLabel(entry);
-                        const isRowEditing =
-                          isEditingSchedule &&
-                          (editingScheduleEntryIndex === -1 ||
-                            editingScheduleEntryIndex === index);
-                        const isPresetDuration =
-                          entry.duration_minutes !== "" &&
-                          COMMON_SCHEDULE_DURATIONS.includes(
-                            Number(entry.duration_minutes)
-                          );
-                        const threshold =
-                          activityThresholds[
-                            getThresholdKey(entry.activity, entry.duration_minutes)
-                          ]?.recommended_aqi_threshold;
-                        const warning = getScheduleAQIWarning(
-                          entry,
-                          forecast,
-                          threshold
-                        );
-
-                        return (
-                          <div
-                            className="weekly-schedule-item"
-                            key={entry._draftId || `${day}-${index}`}
-                          >
-                            <div
-                              className={`weekly-schedule-row ${
-                                isRowEditing
-                                  ? "weekly-schedule-row--editing"
-                                  : "weekly-schedule-row--view"
-                              }`}
-                            >
-                              {isRowEditing ? (
-                                <>
-                                  {entry.scheduled_date ? (
-                                    <label className="weekly-schedule-field">
-                                      <span>Scheduled date</span>
-                                      <input
-                                        type="date"
-                                        value={
-                                          entry._draftScheduledDate ??
-                                          entry.scheduled_date
-                                        }
-                                        aria-invalid={Boolean(
-                                          getScheduleFieldError(index, "scheduled_date")
-                                        )}
-                                        disabled={scheduleInteractionDisabled}
-                                        onChange={(event) =>
-                                          updateScheduleEntry(
-                                            index,
-                                            "scheduled_date",
-                                            event.target.value
-                                          )
-                                        }
-                                      />
-                                      {getScheduleFieldError(index, "scheduled_date") && (
-                                        <small className="weekly-schedule-field-error" role="alert">
-                                          {getScheduleFieldError(index, "scheduled_date")}
-                                        </small>
-                                      )}
-                                    </label>
-                                  ) : (
-                                    <label className="weekly-schedule-field">
-                                      <span>Day</span>
-                                      <select
-                                        value={entry.day}
-                                        aria-invalid={Boolean(getScheduleFieldError(index, "day"))}
-                                        disabled={scheduleInteractionDisabled}
-                                        onChange={(event) =>
-                                          updateScheduleEntry(index, "day", event.target.value)
-                                        }
-                                      >
-                                        {WEEKDAYS.map((weekday) => (
-                                          <option value={weekday} key={weekday}>
-                                            {weekday.charAt(0).toUpperCase() + weekday.slice(1)}
-                                          </option>
-                                        ))}
-                                      </select>
-                                      {getScheduleFieldError(index, "day") && (
-                                        <small className="weekly-schedule-field-error" role="alert">
-                                          {getScheduleFieldError(index, "day")}
-                                        </small>
-                                      )}
-                                    </label>
-                                  )}
-                                  <label className="weekly-schedule-field">
-                                    <span>Activity</span>
-                                    <select
-                                      value={entry.activity}
-                                      aria-invalid={Boolean(getScheduleFieldError(index, "activity"))}
-                                      disabled={scheduleInteractionDisabled}
-                                      onChange={(event) =>
-                                        updateScheduleEntry(index, "activity", event.target.value)
-                                      }
-                                    >
-                                      {Object.entries(ACTIVITY_LABELS).map(([value, label]) => (
-                                        <option value={value} key={value}>{label}</option>
-                                      ))}
-                                      <option value={CUSTOM_ACTIVITY}>Custom Activity</option>
-                                    </select>
-                                    {getScheduleFieldError(index, "activity") && (
-                                      <small className="weekly-schedule-field-error" role="alert">
-                                        {getScheduleFieldError(index, "activity")}
-                                      </small>
+                        <div
+                          className={`weekly-schedule-row ${
+                            isRowEditing
+                              ? "weekly-schedule-row--editing"
+                              : "weekly-schedule-row--view"
+                          }`}
+                        >
+                          {isRowEditing ? (
+                            <>
+                              {entry.scheduled_date ? (
+                                <label className="weekly-schedule-field">
+                                  <span>Scheduled date</span>
+                                  <input
+                                    type="date"
+                                    value={
+                                      entry._draftScheduledDate ??
+                                      entry.scheduled_date
+                                    }
+                                    aria-invalid={Boolean(
+                                      getScheduleFieldError(
+                                        index,
+                                        "scheduled_date"
+                                      )
                                     )}
-                                  </label>
-                                  {entry.activity === CUSTOM_ACTIVITY && (
-                                    <label className="weekly-schedule-field">
-                                      <span>Activity name</span>
-                                      <input
-                                        type="text"
-                                        maxLength="80"
-                                        required
-                                        aria-required="true"
-                                        aria-invalid={Boolean(getScheduleFieldError(index, "custom_activity_name"))}
-                                        placeholder="e.g. Gardening"
-                                        value={entry.custom_activity_name || ""}
-                                        disabled={scheduleInteractionDisabled}
-                                        onChange={(event) =>
-                                          updateScheduleEntry(
-                                            index,
-                                            "custom_activity_name",
-                                            event.target.value
-                                          )
-                                        }
-                                      />
-                                      {getScheduleFieldError(index, "custom_activity_name") && (
-                                        <small className="weekly-schedule-field-error" role="alert">
-                                          {getScheduleFieldError(index, "custom_activity_name")}
-                                        </small>
-                                      )}
-                                    </label>
-                                  )}
-                                  <label className="weekly-schedule-field">
-                                    <span>Start time</span>
-                                    {entry.scheduled_date ? (
-                                      <input
-                                        type="time"
-                                        value={
-                                          entry._draftStartTime ??
-                                          getScheduleLocalTime(
-                                            entry.start_time,
-                                            entry.time_zone
-                                          )
-                                        }
-                                        aria-invalid={Boolean(
-                                          getScheduleFieldError(index, "start_time")
-                                        )}
-                                        disabled={scheduleInteractionDisabled}
-                                        onChange={(event) =>
-                                          updateScheduleEntry(
-                                            index,
-                                            "start_time_local",
-                                            event.target.value
-                                          )
-                                        }
-                                      />
-                                    ) : (
-                                      <select
-                                        value={entry.start_hour}
-                                        aria-invalid={Boolean(getScheduleFieldError(index, "start_hour"))}
-                                        disabled={scheduleInteractionDisabled}
-                                        onChange={(event) =>
-                                          updateScheduleEntry(index, "start_hour", event.target.value)
-                                        }
-                                      >
-                                        {Array.from({ length: 24 }, (_, hour) => (
-                                          <option value={hour} key={hour}>
-                                            {formatScheduleHour(hour)}
-                                          </option>
-                                        ))}
-                                      </select>
-                                    )}
-                                    {getScheduleFieldError(index, "start_hour") && (
-                                      <small className="weekly-schedule-field-error" role="alert">
-                                        {getScheduleFieldError(index, "start_hour")}
-                                      </small>
-                                    )}
-                                    {getScheduleFieldError(index, "start_time") && (
-                                      <small className="weekly-schedule-field-error" role="alert">
-                                        {getScheduleFieldError(index, "start_time")}
-                                      </small>
-                                    )}
-                                  </label>
-                                  {entry.scheduled_date ? (
-                                    <label className="weekly-schedule-field">
-                                      <span>Calculated end time</span>
-                                      <output>
-                                        {entry._draftStartTime !== undefined
-                                          ? "Update the start time to calculate the end."
-                                          : formatTime(entry.end_time, entry.time_zone)}
-                                      </output>
-                                    </label>
-                                  ) : (
-                                    <label className="weekly-schedule-field">
-                                      <span>Preferred window ends</span>
-                                      <select
-                                        value={entry.end_hour}
-                                        aria-invalid={Boolean(getScheduleFieldError(index, "end_hour"))}
-                                        disabled={scheduleInteractionDisabled}
-                                        onChange={(event) =>
-                                          updateScheduleEntry(index, "end_hour", event.target.value)
-                                        }
-                                      >
-                                        {Array.from({ length: 24 }, (_, hour) => hour + 1).map((hour) => (
-                                          <option value={hour} key={hour}>
-                                            {formatScheduleHour(hour)}
-                                          </option>
-                                        ))}
-                                      </select>
-                                      {getScheduleFieldError(index, "end_hour") && (
-                                        <small className="weekly-schedule-field-error" role="alert">
-                                          {getScheduleFieldError(index, "end_hour")}
-                                        </small>
-                                      )}
-                                    </label>
-                                  )}
-                                  <label className="weekly-schedule-field">
-                                    <span>Duration (minutes)</span>
-                                    <select
-                                      value={
-                                        isPresetDuration
-                                          ? String(entry.duration_minutes)
-                                          : "custom"
-                                      }
-                                      aria-invalid={Boolean(getScheduleFieldError(index, "duration_minutes"))}
-                                      disabled={scheduleInteractionDisabled}
-                                      onChange={(event) =>
-                                        updateScheduleEntry(
-                                          index,
-                                          "duration_minutes",
-                                          event.target.value === "custom"
-                                            ? ""
-                                            : event.target.value
-                                        )
-                                      }
-                                    >
-                                      {COMMON_SCHEDULE_DURATIONS.map((duration) => (
-                                        <option value={duration} key={duration}>
-                                          {duration} minutes
-                                        </option>
-                                      ))}
-                                      <option value="custom">Custom duration…</option>
-                                    </select>
-                                    {!isPresetDuration && (
-                                      <input
-                                        type="number"
-                                        min="1"
-                                        max="360"
-                                        step="1"
-                                        aria-label="Custom duration in minutes"
-                                        aria-invalid={Boolean(getScheduleFieldError(index, "duration_minutes"))}
-                                        value={entry.duration_minutes}
-                                        disabled={scheduleInteractionDisabled}
-                                        onChange={(event) =>
-                                          updateScheduleEntry(
-                                            index,
-                                            "duration_minutes",
-                                            event.target.value
-                                          )
-                                        }
-                                      />
-                                    )}
-                                    {getScheduleFieldError(index, "duration_minutes") && (
-                                      <small className="weekly-schedule-field-error" role="alert">
-                                        {getScheduleFieldError(index, "duration_minutes")}
-                                      </small>
-                                    )}
-                                  </label>
-                                  <label className="weekly-schedule-field weekly-schedule-field--wide">
-                                    <span>Optional notes</span>
-                                    <textarea
-                                      rows="2"
-                                      maxLength="500"
-                                      aria-invalid={Boolean(getScheduleFieldError(index, "notes"))}
-                                      value={entry.notes || ""}
-                                      disabled={scheduleInteractionDisabled}
-                                      onChange={(event) =>
-                                        updateScheduleEntry(
-                                          index,
-                                          "notes",
-                                          event.target.value
-                                        )
-                                      }
-                                    />
-                                    {getScheduleFieldError(index, "notes") && (
-                                      <small className="weekly-schedule-field-error" role="alert">
-                                        {getScheduleFieldError(index, "notes")}
-                                      </small>
-                                    )}
-                                  </label>
-                                  <button
-                                    type="button"
-                                    className="weekly-schedule-remove"
                                     disabled={scheduleInteractionDisabled}
-                                    onClick={() => removeScheduleEntry(index)}
-                                  >
-                                    Delete
-                                  </button>
-                                </>
+                                    onChange={(event) =>
+                                      updateScheduleEntry(
+                                        index,
+                                        "scheduled_date",
+                                        event.target.value
+                                      )
+                                    }
+                                  />
+                                  {getScheduleFieldError(
+                                    index,
+                                    "scheduled_date"
+                                  ) && (
+                                    <small
+                                      className="weekly-schedule-field-error"
+                                      role="alert"
+                                    >
+                                      {getScheduleFieldError(
+                                        index,
+                                        "scheduled_date"
+                                      )}
+                                    </small>
+                                  )}
+                                </label>
                               ) : (
-                                <>
-                                  <div className="weekly-schedule-summary">
-                                    <div className="weekly-schedule-activity">
-                                      <Icon size={17} aria-hidden="true" />
-                                      <strong>{activityLabel}</strong>
-                                    </div>
-                                    {entry.scheduled_date ? (
-                                      <span>
-                                        {formatScheduledDate(entry.scheduled_date)}
-                                        {" · "}
-                                        {formatTime(entry.start_time, entry.time_zone)}
-                                        –{formatTime(entry.end_time, entry.time_zone)}
-                                        {" · "}{entry.duration_minutes} minutes
-                                      </span>
-                                    ) : (
-                                      <span>
-                                        {formatScheduleHour(entry.start_hour)}
-                                        –{formatScheduleHour(entry.end_hour)}
-                                        {" · "}{entry.duration_minutes} minutes
-                                      </span>
+                                <label className="weekly-schedule-field">
+                                  <span>Day</span>
+                                  <select
+                                    value={entry.day}
+                                    aria-invalid={Boolean(
+                                      getScheduleFieldError(index, "day")
                                     )}
-                                    {entry.notes && (
-                                      <small className="weekly-schedule-notes">
-                                        {entry.notes}
-                                      </small>
-                                    )}
-                                  </div>
-                                  <div className="weekly-schedule-item-actions">
-                                    <button
-                                      type="button"
-                                      className="weekly-schedule-icon-action"
-                                      disabled={scheduleInteractionDisabled}
-                                      onClick={() => startEditingSchedule(index)}
-                                      aria-label={`Edit ${activityLabel} on ${day}`}
-                                      title="Edit activity"
+                                    disabled={scheduleInteractionDisabled}
+                                    onChange={(event) =>
+                                      updateScheduleEntry(
+                                        index,
+                                        "day",
+                                        event.target.value
+                                      )
+                                    }
+                                  >
+                                    {WEEKDAYS.map((weekday) => (
+                                      <option value={weekday} key={weekday}>
+                                        {weekday.charAt(0).toUpperCase() +
+                                          weekday.slice(1)}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  {getScheduleFieldError(index, "day") && (
+                                    <small
+                                      className="weekly-schedule-field-error"
+                                      role="alert"
                                     >
-                                      <Pencil size={15} aria-hidden="true" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="weekly-schedule-icon-action weekly-schedule-delete"
-                                      disabled={scheduleInteractionDisabled}
-                                      onClick={() => void removeSavedScheduleEntry(entry.id)}
-                                      aria-label={`Delete ${activityLabel} on ${day}`}
-                                      title="Delete activity"
-                                    >
-                                      <Trash2 size={15} aria-hidden="true" />
-                                    </button>
-                                  </div>
-                                </>
+                                      {getScheduleFieldError(index, "day")}
+                                    </small>
+                                  )}
+                                </label>
                               )}
-                            </div>
-                            {!isEditingSchedule && warning && (
-                              <p
-                                className="weekly-schedule-warning"
-                                role="status"
-                              >
-                                {warning}
-                              </p>
-                            )}
-                          </div>
-                        );
-                      })
-                    )}
-                  </section>
-                );
-              })}
-            </div>
 
-            <div className="weekly-schedule-actions">
-              {isEditingSchedule ? (
-                <>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    disabled={scheduleInteractionDisabled || schedule.length >= 21}
-                    onClick={() => addScheduleEntry("monday")}
+                              <label className="weekly-schedule-field">
+                                <span>Activity</span>
+                                <select
+                                  value={entry.activity}
+                                  aria-invalid={Boolean(
+                                    getScheduleFieldError(index, "activity")
+                                  )}
+                                  disabled={scheduleInteractionDisabled}
+                                  onChange={(event) =>
+                                    updateScheduleEntry(
+                                      index,
+                                      "activity",
+                                      event.target.value
+                                    )
+                                  }
+                                >
+                                  {Object.entries(ACTIVITY_LABELS).map(
+                                    ([value, label]) => (
+                                      <option value={value} key={value}>
+                                        {label}
+                                      </option>
+                                    )
+                                  )}
+                                  <option value={CUSTOM_ACTIVITY}>
+                                    Custom Activity
+                                  </option>
+                                </select>
+                                {getScheduleFieldError(index, "activity") && (
+                                  <small
+                                    className="weekly-schedule-field-error"
+                                    role="alert"
+                                  >
+                                    {getScheduleFieldError(index, "activity")}
+                                  </small>
+                                )}
+                              </label>
+
+                              {entry.activity === CUSTOM_ACTIVITY && (
+                                <label className="weekly-schedule-field">
+                                  <span>Activity name</span>
+                                  <input
+                                    type="text"
+                                    maxLength="80"
+                                    required
+                                    aria-required="true"
+                                    aria-invalid={Boolean(
+                                      getScheduleFieldError(
+                                        index,
+                                        "custom_activity_name"
+                                      )
+                                    )}
+                                    placeholder="e.g. Gardening"
+                                    value={entry.custom_activity_name || ""}
+                                    disabled={scheduleInteractionDisabled}
+                                    onChange={(event) =>
+                                      updateScheduleEntry(
+                                        index,
+                                        "custom_activity_name",
+                                        event.target.value
+                                      )
+                                    }
+                                  />
+                                  {getScheduleFieldError(
+                                    index,
+                                    "custom_activity_name"
+                                  ) && (
+                                    <small
+                                      className="weekly-schedule-field-error"
+                                      role="alert"
+                                    >
+                                      {getScheduleFieldError(
+                                        index,
+                                        "custom_activity_name"
+                                      )}
+                                    </small>
+                                  )}
+                                </label>
+                              )}
+
+                              <label className="weekly-schedule-field">
+                                <span>Start time</span>
+
+                                {entry.scheduled_date ? (
+                                  <input
+                                    type="time"
+                                    value={
+                                      entry._draftStartTime ??
+                                      getScheduleLocalTime(
+                                        entry.start_time,
+                                        entry.time_zone
+                                      )
+                                    }
+                                    aria-invalid={Boolean(
+                                      getScheduleFieldError(
+                                        index,
+                                        "start_time"
+                                      )
+                                    )}
+                                    disabled={scheduleInteractionDisabled}
+                                    onChange={(event) =>
+                                      updateScheduleEntry(
+                                        index,
+                                        "start_time_local",
+                                        event.target.value
+                                      )
+                                    }
+                                  />
+                                ) : (
+                                  <select
+                                    value={entry.start_hour}
+                                    aria-invalid={Boolean(
+                                      getScheduleFieldError(index, "start_hour")
+                                    )}
+                                    disabled={scheduleInteractionDisabled}
+                                    onChange={(event) =>
+                                      updateScheduleEntry(
+                                        index,
+                                        "start_hour",
+                                        event.target.value
+                                      )
+                                    }
+                                  >
+                                    {Array.from(
+                                      { length: 24 },
+                                      (_, hour) => (
+                                        <option value={hour} key={hour}>
+                                          {formatScheduleHour(hour)}
+                                        </option>
+                                      )
+                                    )}
+                                  </select>
+                                )}
+
+                                {getScheduleFieldError(index, "start_hour") && (
+                                  <small
+                                    className="weekly-schedule-field-error"
+                                    role="alert"
+                                  >
+                                    {getScheduleFieldError(
+                                      index,
+                                      "start_hour"
+                                    )}
+                                  </small>
+                                )}
+
+                                {getScheduleFieldError(index, "start_time") && (
+                                  <small
+                                    className="weekly-schedule-field-error"
+                                    role="alert"
+                                  >
+                                    {getScheduleFieldError(index, "start_time")}
+                                  </small>
+                                )}
+                              </label>
+
+                              {entry.scheduled_date ? (
+                                <label className="weekly-schedule-field">
+                                  <span>Calculated end time</span>
+                                  <output>
+                                    {entry._draftStartTime !== undefined
+                                      ? "Update the start time to calculate the end."
+                                      : formatTime(
+                                          entry.end_time,
+                                          entry.time_zone
+                                        )}
+                                  </output>
+                                </label>
+                              ) : (
+                                <label className="weekly-schedule-field">
+                                  <span>Preferred window ends</span>
+                                  <select
+                                    value={entry.end_hour}
+                                    aria-invalid={Boolean(
+                                      getScheduleFieldError(index, "end_hour")
+                                    )}
+                                    disabled={scheduleInteractionDisabled}
+                                    onChange={(event) =>
+                                      updateScheduleEntry(
+                                        index,
+                                        "end_hour",
+                                        event.target.value
+                                      )
+                                    }
+                                  >
+                                    {Array.from(
+                                      { length: 24 },
+                                      (_, hour) => hour + 1
+                                    ).map((hour) => (
+                                      <option value={hour} key={hour}>
+                                        {formatScheduleHour(hour)}
+                                      </option>
+                                    ))}
+                                  </select>
+
+                                  {getScheduleFieldError(index, "end_hour") && (
+                                    <small
+                                      className="weekly-schedule-field-error"
+                                      role="alert"
+                                    >
+                                      {getScheduleFieldError(
+                                        index,
+                                        "end_hour"
+                                      )}
+                                    </small>
+                                  )}
+                                </label>
+                              )}
+
+                              <label className="weekly-schedule-field">
+                                <span>Duration (minutes)</span>
+                                <select
+                                  value={
+                                    isPresetDuration
+                                      ? String(entry.duration_minutes)
+                                      : "custom"
+                                  }
+                                  aria-invalid={Boolean(
+                                    getScheduleFieldError(
+                                      index,
+                                      "duration_minutes"
+                                    )
+                                  )}
+                                  disabled={scheduleInteractionDisabled}
+                                  onChange={(event) =>
+                                    updateScheduleEntry(
+                                      index,
+                                      "duration_minutes",
+                                      event.target.value === "custom"
+                                        ? ""
+                                        : event.target.value
+                                    )
+                                  }
+                                >
+                                  {COMMON_SCHEDULE_DURATIONS.map(
+                                    (duration) => (
+                                      <option
+                                        value={duration}
+                                        key={duration}
+                                      >
+                                        {duration} minutes
+                                      </option>
+                                    )
+                                  )}
+                                  <option value="custom">
+                                    Custom duration…
+                                  </option>
+                                </select>
+
+                                {!isPresetDuration && (
+                                  <input
+                                    type="number"
+                                    min="1"
+                                    max="360"
+                                    step="1"
+                                    aria-label="Custom duration in minutes"
+                                    aria-invalid={Boolean(
+                                      getScheduleFieldError(
+                                        index,
+                                        "duration_minutes"
+                                      )
+                                    )}
+                                    value={entry.duration_minutes}
+                                    disabled={scheduleInteractionDisabled}
+                                    onChange={(event) =>
+                                      updateScheduleEntry(
+                                        index,
+                                        "duration_minutes",
+                                        event.target.value
+                                      )
+                                    }
+                                  />
+                                )}
+
+                                {getScheduleFieldError(
+                                  index,
+                                  "duration_minutes"
+                                ) && (
+                                  <small
+                                    className="weekly-schedule-field-error"
+                                    role="alert"
+                                  >
+                                    {getScheduleFieldError(
+                                      index,
+                                      "duration_minutes"
+                                    )}
+                                  </small>
+                                )}
+                              </label>
+
+                              <label className="weekly-schedule-field weekly-schedule-field--wide">
+                                <span>Optional notes</span>
+                                <textarea
+                                  rows="2"
+                                  maxLength="500"
+                                  aria-invalid={Boolean(
+                                    getScheduleFieldError(index, "notes")
+                                  )}
+                                  value={entry.notes || ""}
+                                  disabled={scheduleInteractionDisabled}
+                                  onChange={(event) =>
+                                    updateScheduleEntry(
+                                      index,
+                                      "notes",
+                                      event.target.value
+                                    )
+                                  }
+                                />
+                                {getScheduleFieldError(index, "notes") && (
+                                  <small
+                                    className="weekly-schedule-field-error"
+                                    role="alert"
+                                  >
+                                    {getScheduleFieldError(index, "notes")}
+                                  </small>
+                                )}
+                              </label>
+
+                              <button
+                                type="button"
+                                className="weekly-schedule-remove"
+                                disabled={scheduleInteractionDisabled}
+                                onClick={() => removeScheduleEntry(index)}
+                              >
+                                Delete
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <div className="weekly-schedule-summary">
+                                <div className="weekly-schedule-activity">
+                                  <Icon size={17} aria-hidden="true" />
+                                  <strong>{activityLabel}</strong>
+                                </div>
+
+                                {entry.scheduled_date ? (
+                                  <span>
+                                    {formatScheduledDate(entry.scheduled_date)}
+                                    {" · "}
+                                    {formatTime(
+                                      entry.start_time,
+                                      entry.time_zone
+                                    )}
+                                    –{formatTime(
+                                      entry.end_time,
+                                      entry.time_zone
+                                    )}
+                                    {" · "}
+                                    {entry.duration_minutes} minutes
+                                  </span>
+                                ) : (
+                                  <span>
+                                    {formatScheduleHour(entry.start_hour)}
+                                    –{formatScheduleHour(entry.end_hour)}
+                                    {" · "}
+                                    {entry.duration_minutes} minutes
+                                  </span>
+                                )}
+
+                                {entry.notes && (
+                                  <small className="weekly-schedule-notes">
+                                    {entry.notes}
+                                  </small>
+                                )}
+                              </div>
+
+                              <div className="weekly-schedule-item-actions">
+                                <button
+                                  type="button"
+                                  className="weekly-schedule-icon-action"
+                                  disabled={scheduleInteractionDisabled}
+                                  onClick={() => startEditingSchedule(index)}
+                                  aria-label={`Edit ${activityLabel} on ${day}`}
+                                  title="Edit activity"
+                                >
+                                  <Pencil size={15} aria-hidden="true" />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  className="weekly-schedule-icon-action weekly-schedule-delete"
+                                  disabled={scheduleInteractionDisabled}
+                                  onClick={() =>
+                                    void removeSavedScheduleEntry(entry.id)
+                                  }
+                                  aria-label={`Delete ${activityLabel} on ${day}`}
+                                  title="Delete activity"
+                                >
+                                  <Trash2 size={15} aria-hidden="true" />
+                                </button>
+                              </div>
+                            </>
+                          )}
+                        </div>
+
+                        {!isEditingSchedule && warning && (
+                          <p
+                            className="weekly-schedule-warning"
+                            role="status"
+                          >
+                            {warning}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </section>
+            );
+          })}
+        </div>
+
+        <div className="weekly-schedule-actions">
+          {isEditingSchedule ? (
+            <>
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={
+                  scheduleInteractionDisabled || schedule.length >= 21
+                }
+                onClick={() => addScheduleEntry("monday")}
+              >
+                Add activity
+              </button>
+
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={scheduleInteractionDisabled}
+                onClick={cancelEditingSchedule}
+              >
+                Cancel changes
+              </button>
+
+              <button
+                type="button"
+                className="refresh-button"
+                disabled={savingPreferences}
+                onClick={() => {
+                  void saveSchedule();
+                }}
+              >
+                {savingPreferences ? "Saving schedule…" : "Save schedule"}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={scheduleInteractionDisabled}
+              onClick={() => startEditingSchedule()}
+            >
+              Edit schedule
+            </button>
+          )}
+        </div>
+
+        {scheduleError && (
+          <p className="error-message" role="alert">
+            {scheduleError}
+          </p>
+        )}
+
+        {scheduleMessage && (
+          <p className="planner-note" role="status">
+            {scheduleMessage}
+          </p>
+        )}
+
+        {isEditingSchedule && schedule.length === 0 && (
+          <p className="planner-note" role="status">
+            Your schedule is empty. Add an activity before saving, or save
+            the empty schedule to clear all planned activities.
+          </p>
+        )}
+
+        {/* Centered Add Activity modal */}
+        {isAddActivityModalOpen && (
+          <div
+            className="activity-modal-overlay"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) {
+                setIsAddActivityModalOpen(false);
+                setNewActivityError("");
+              }
+            }}
+          >
+            <div
+              className="activity-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="add-activity-title"
+            >
+              <div className="activity-modal-header">
+                <div>
+                  <h2 id="add-activity-title">Add New Activity</h2>
+                  <p>
+                    Plan an activity for your weekly schedule.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  className="activity-modal-close"
+                  aria-label="Close"
+                  onClick={() => {
+                    setIsAddActivityModalOpen(false);
+                    setNewActivityError("");
+                  }}
+                >
+                  <X size={19} />
+                </button>
+              </div>
+
+              <div className="activity-modal-fields">
+                <label className="weekly-schedule-field">
+                  <span>Day</span>
+                  <select
+                    value={newActivityDraft.day}
+                    onChange={(event) =>
+                      setNewActivityDraft((previous) => ({
+                        ...previous,
+                        day: event.target.value,
+                      }))
+                    }
                   >
-                    Add activity
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    disabled={scheduleInteractionDisabled}
-                    onClick={cancelEditingSchedule}
+                    {WEEKDAYS.map((day) => (
+                      <option value={day} key={day}>
+                        {day.charAt(0).toUpperCase() + day.slice(1)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="weekly-schedule-field">
+                  <span>Activity</span>
+                  <select
+                    value={newActivityDraft.activity}
+                    onChange={(event) =>
+                      setNewActivityDraft((previous) => ({
+                        ...previous,
+                        activity: event.target.value,
+                        custom_activity_name: "",
+                      }))
+                    }
                   >
-                    Cancel changes
-                  </button>
-                  <button
-                    type="button"
-                    className="refresh-button"
-                    disabled={savingPreferences}
-                    onClick={() => { void saveSchedule(); }}
+                    {Object.entries(ACTIVITY_LABELS).map(
+                      ([value, label]) => (
+                        <option value={value} key={value}>
+                          {label}
+                        </option>
+                      )
+                    )}
+                    <option value={CUSTOM_ACTIVITY}>
+                      Custom Activity
+                    </option>
+                  </select>
+                </label>
+
+                {newActivityDraft.activity === CUSTOM_ACTIVITY && (
+                  <label className="weekly-schedule-field">
+                    <span>Activity name</span>
+                    <input
+                      type="text"
+                      maxLength="80"
+                      placeholder="e.g. Gardening"
+                      value={newActivityDraft.custom_activity_name}
+                      onChange={(event) =>
+                        setNewActivityDraft((previous) => ({
+                          ...previous,
+                          custom_activity_name: event.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+                )}
+
+                <div className="activity-modal-time-grid">
+                  <label className="weekly-schedule-field">
+                    <span>Start time</span>
+                    <select
+                      value={newActivityDraft.start_hour}
+                      onChange={(event) =>
+                        setNewActivityDraft((previous) => ({
+                          ...previous,
+                          start_hour: event.target.value,
+                        }))
+                      }
+                    >
+                      {Array.from({ length: 24 }, (_, hour) => (
+                        <option value={hour} key={hour}>
+                          {formatScheduleHour(hour)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="weekly-schedule-field">
+                    <span>Preferred window ends</span>
+                    <select
+                      value={newActivityDraft.end_hour}
+                      onChange={(event) =>
+                        setNewActivityDraft((previous) => ({
+                          ...previous,
+                          end_hour: event.target.value,
+                        }))
+                      }
+                    >
+                      {Array.from(
+                        { length: 24 },
+                        (_, hour) => hour + 1
+                      ).map((hour) => (
+                        <option value={hour} key={hour}>
+                          {formatScheduleHour(hour)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <label className="weekly-schedule-field">
+                  <span>Duration (minutes)</span>
+                  <select
+                    value={
+                      COMMON_SCHEDULE_DURATIONS.includes(
+                        Number(newActivityDraft.duration_minutes)
+                      )
+                        ? String(newActivityDraft.duration_minutes)
+                        : "custom"
+                    }
+                    onChange={(event) =>
+                      setNewActivityDraft((previous) => ({
+                        ...previous,
+                        duration_minutes:
+                          event.target.value === "custom"
+                            ? ""
+                            : event.target.value,
+                      }))
+                    }
                   >
-                    {savingPreferences ? "Saving schedule…" : "Save schedule"}
-                  </button>
-                </>
-              ) : (
+                    {COMMON_SCHEDULE_DURATIONS.map((duration) => (
+                      <option value={duration} key={duration}>
+                        {duration} minutes
+                      </option>
+                    ))}
+                    <option value="custom">Custom duration…</option>
+                  </select>
+
+                  {!COMMON_SCHEDULE_DURATIONS.includes(
+                    Number(newActivityDraft.duration_minutes)
+                  ) && (
+                    <input
+                      type="number"
+                      min="1"
+                      max="360"
+                      step="1"
+                      aria-label="Custom duration in minutes"
+                      placeholder="Enter duration"
+                      value={newActivityDraft.duration_minutes}
+                      onChange={(event) =>
+                        setNewActivityDraft((previous) => ({
+                          ...previous,
+                          duration_minutes: event.target.value,
+                        }))
+                      }
+                    />
+                  )}
+                </label>
+
+                <label className="weekly-schedule-field">
+                  <span>Optional notes</span>
+                  <textarea
+                    rows="3"
+                    maxLength="500"
+                    placeholder="Add any notes about this activity..."
+                    value={newActivityDraft.notes}
+                    onChange={(event) =>
+                      setNewActivityDraft((previous) => ({
+                        ...previous,
+                        notes: event.target.value,
+                      }))
+                    }
+                  />
+                </label>
+              </div>
+
+              {newActivityError && (
+                <p className="error-message" role="alert">
+                  {newActivityError}
+                </p>
+              )}
+
+              <div className="activity-modal-actions">
                 <button
                   type="button"
                   className="btn-secondary"
-                  disabled={scheduleInteractionDisabled}
-                  onClick={() => startEditingSchedule()}
+                  onClick={() => {
+                    setIsAddActivityModalOpen(false);
+                    setNewActivityError("");
+                  }}
                 >
-                  Edit schedule
+                  Cancel
                 </button>
-              )}
+
+                <button
+                  type="button"
+                  className="refresh-button"
+                  onClick={saveNewActivity}
+                >
+                  Save Activity
+                </button>
+              </div>
             </div>
-            {scheduleError && (
-              <p className="error-message" role="alert">{scheduleError}</p>
-            )}
-            {scheduleMessage && (
-              <p className="planner-note" role="status">{scheduleMessage}</p>
-            )}
-            {isEditingSchedule && schedule.length === 0 && (
-              <p className="planner-note" role="status">
-                Your schedule is empty. Add an activity before saving, or save
-                the empty schedule to clear all planned activities.
-              </p>
-            )}
+          </div>
+        )}
       </div>
 
       <div className="weekly-recommendations">
@@ -1214,21 +1832,28 @@ function SmartActivityPlanner() {
           </div>
         </div>
 
-        {error && <p className="error-message" role="alert">{error}</p>}
+        {error && (
+          <p className="error-message" role="alert">
+            {error}
+          </p>
+        )}
+
         {healthProfileLoading && (
           <p className="planner-note" role="status">
             Loading your health profile for personalized recommendations…
           </p>
         )}
+
         {scheduleDataLoading && (
           <p className="planner-note" role="status">
             Loading your saved schedule…
           </p>
         )}
+
         {scheduleUnavailable && (
           <p className="error-message" role="alert">
-            {activityPreferencesError} Recommendations are unavailable until your
-            saved schedule can be loaded.
+            {activityPreferencesError} Recommendations are unavailable until
+            your saved schedule can be loaded.
           </p>
         )}
 
@@ -1248,7 +1873,10 @@ function SmartActivityPlanner() {
                     </h3>
                     <span>{dateGroup.dateLabel}</span>
                   </div>
-                  <span className={`planner-weekday-period planner-weekday-period--${dateGroup.period}`}>
+
+                  <span
+                    className={`planner-weekday-period planner-weekday-period--${dateGroup.period}`}
+                  >
                     {dateGroup.period === "today"
                       ? "Today"
                       : dateGroup.period === "past"
@@ -1272,10 +1900,10 @@ function SmartActivityPlanner() {
                           <h4>{activity.activityName}</h4>
                           <span>{activity.durationMinutes} min</span>
                         </div>
+
                         {activity.status === "recommended" ? (
                           <div className="planner-weekday-slots">
-                            {activity.slots.map((slot, slotIndex) => {
-                              return (
+                            {activity.slots.map((slot, slotIndex) => (
                               <div
                                 className="planner-weekday-slot"
                                 key={`${slot.start}-${slotIndex}`}
@@ -1285,23 +1913,33 @@ function SmartActivityPlanner() {
                                     ? "Best available window"
                                     : `Option ${slotIndex + 1}`}
                                 </span>
+
                                 <p className="planner-card-time">
                                   {formatTime(slot.start, slot.timeZone)}–
                                   {formatTime(slot.end, slot.timeZone)}
                                 </p>
+
                                 <p className="planner-weekday-aqi">
                                   Predicted AQI{" "}
-                                  <strong>{slot.maximumAQI.toFixed(1)}</strong>
-                                  {" · "}{getAQICategory(slot.maximumAQI)}
+                                  <strong>
+                                    {slot.maximumAQI.toFixed(1)}
+                                  </strong>
+                                  {" · "}
+                                  {getAQICategory(slot.maximumAQI)}
                                 </p>
+
                                 <p className="planner-weekday-aqi">
                                   Average AQI{" "}
-                                  <strong>{slot.averageAQI.toFixed(1)}</strong>
+                                  <strong>
+                                    {slot.averageAQI.toFixed(1)}
+                                  </strong>
                                   {" · "}Planning boundary ≤ {slot.threshold}
                                 </p>
+
                                 <p className="planner-card-guidance">
                                   {getPersonalizedGuidance(slot)}
                                 </p>
+
                                 {isSlotAlreadyScheduled(schedule, slot) && (
                                   <span
                                     className="planner-card-already-scheduled"
@@ -1312,11 +1950,13 @@ function SmartActivityPlanner() {
                                   </span>
                                 )}
                               </div>
-                              );
-                            })}
+                            ))}
                           </div>
                         ) : (
-                          <p className="planner-weekday-message" role="status">
+                          <p
+                            className="planner-weekday-message"
+                            role="status"
+                          >
                             {activity.status === "past"
                               ? "This day has passed. Past time slots are not recommended."
                               : activity.status === "forecast_loading"
@@ -1327,13 +1967,13 @@ function SmartActivityPlanner() {
                                     ? "No AQI threshold is inferred for this custom activity. Consider its exertion, duration, indoor or outdoor setting, and your personal health needs; share those details for more specific general guidance."
                                     : activity.status === "indoor_not_assessed"
                                       ? "Outdoor AQI cannot assess indoor air quality, so no outdoor-AQI time window is assigned."
-                                    : activity.status === "threshold_loading"
-                                      ? "Loading your personalized activity planning boundary…"
-                                      : activity.status === "threshold_unavailable"
-                                        ? "A personalized planning boundary is unavailable, so no time is recommended."
-                                        : activity.status === "already_scheduled"
-                                          ? "This date-specific activity is already saved in your schedule."
-                                        : getNoSlotReason(activity.reason)}
+                                      : activity.status === "threshold_loading"
+                                        ? "Loading your personalized activity planning boundary…"
+                                        : activity.status === "threshold_unavailable"
+                                          ? "A personalized planning boundary is unavailable, so no time is recommended."
+                                          : activity.status === "already_scheduled"
+                                            ? "This date-specific activity is already saved in your schedule."
+                                            : getNoSlotReason(activity.reason)}
                           </p>
                         )}
                       </article>

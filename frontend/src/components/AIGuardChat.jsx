@@ -361,10 +361,7 @@ function AIGuardChat({
               {loading ? "Sending..." : "Send"}
             </button>
           </form>
-          <p className="chat-location-privacy">
-            Saved profile details are used only when relevant. Press Enter to
-            send; Shift+Enter adds a new line.
-          </p>
+          
           <details className="chat-location-disclosure">
             <summary>
               <span>How your data is used</span>

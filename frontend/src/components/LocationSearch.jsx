@@ -134,151 +134,162 @@ export default function LocationSearch({ searchLocation }) {
         Search and compare AQI estimates across up to 5 places.
       </p>
 
-      {/* CITY SEARCH */}
-      <form
-        onSubmit={handleSearch}
-        className="location-search-form"
-      >
-        <input
-          type="text"
-          placeholder="Search a locality or city"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+      <div className="location-search-picker">
+        <form
+          onSubmit={handleSearch}
+          className="location-search-form"
+        >
+          <input
+            type="text"
+            placeholder="Search a locality or city"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
 
-        <button type="submit" disabled={searchLoading}>
-          {searchLoading ? "Searching..." : "Search"}
-        </button>
-      </form>
+          <button type="submit" disabled={searchLoading}>
+            {searchLoading ? "Searching..." : "Search"}
+          </button>
+        </form>
 
-      {error && (
-        <p className="location-error" role="alert">{error}</p>
-      )}
+        {error && (
+          <p className="location-error" role="alert">
+            {error}
+          </p>
+        )}
 
-      {/* SEARCH RESULTS */}
-      {cities.length > 0 && (
-        <div className="city-results">
-          <h3>Search Results</h3>
+        {cities.length > 0 && (
+          <div className="city-results">
+            <h3>Search Results</h3>
 
-          {cities.map((city, index) => (
-            <button
-              key={`${city.name}-${city.latitude}-${index}`}
-              className="city-result"
-              onClick={() => handleCitySelect(city)}
-              type="button"
-              disabled={loading}
-            >
-              <span>
-                <strong>{city.name}</strong>
-
-                <small>
-                  {[
-                    city.locality,
-                    city.district,
-                    city.city,
-                    city.admin1,
-                    city.country,
-                  ].filter((part, index, parts) => part && parts.indexOf(part) === index)
-                    .join(", ")}
-                </small>
-              </span>
-
-              <span>Add to Compare +</span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {loading && (
-        <p className="loading-message">
-          Fetching air quality data...
-        </p>
-      )}
-
-      {/* CITY COMPARISON */}
-      {selectedCities.length > 0 && (
-        <div className="city-comparison">
-          <div className="comparison-heading">
-            <h3>Air Quality Comparison</h3>
-
-            <button
-              type="button"
-              onClick={refreshComparison}
-              disabled={loading}
-            >
-              Refresh Comparison
-            </button>
-          </div>
-
-          <div className="comparison-grid">
-            {selectedCities.map((item) => (
-              <div
-                className="comparison-card"
-                key={item.key}
+            {cities.map((city, index) => (
+              <button
+                key={`${city.name}-${city.latitude}-${index}`}
+                className="city-result"
+                onClick={() => handleCitySelect(city)}
+                type="button"
+                disabled={loading}
               >
-                <button
-                  className="remove-city"
-                  onClick={() => removeCity(item.key)}
-                  type="button"
-                  aria-label={`Remove ${item.data.city}`}
+                <span>
+                  <strong>{city.name}</strong>
+
+                  <small>
+                    {[
+                      city.locality,
+                      city.district,
+                      city.city,
+                      city.admin1,
+                      city.country,
+                    ]
+                      .filter(
+                        (part, index, parts) =>
+                          part && parts.indexOf(part) === index
+                      )
+                      .join(", ")}
+                  </small>
+                </span>
+
+                <span>Add to Compare +</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {loading && (
+          <p className="loading-message">
+            Fetching air quality data...
+          </p>
+        )}
+
+        {/* CITY COMPARISON */}
+        {selectedCities.length > 0 && (
+          <div className="city-comparison">
+            <div className="comparison-heading">
+              <h3>Air Quality Comparison</h3>
+
+              <button
+                type="button"
+                onClick={refreshComparison}
+                disabled={loading}
+              >
+                Refresh Comparison
+              </button>
+            </div>
+
+            <div className="comparison-grid">
+              {selectedCities.map((item) => (
+                <div
+                  className="comparison-card"
+                  key={item.key}
                 >
-                  ×
-                </button>
+                  <button
+                    className="remove-city"
+                    onClick={() => removeCity(item.key)}
+                    type="button"
+                    aria-label={`Remove ${item.data.city}`}
+                  >
+                    ×
+                  </button>
 
-                <h3>{item.data.city}</h3>
+                  <h3>{item.data.city}</h3>
 
-                <div className="location-aqi-value">
-                  {item.data.us_aqi}
-                </div>
+                  <div className="location-aqi-value">
+                    {item.data.us_aqi}
+                  </div>
 
-                <strong>{item.data.category}</strong>
+                  <strong>{item.data.category}</strong>
 
-                <p>{item.data.health_message}</p>
+                  <p>{item.data.health_message}</p>
 
-                <p>
-                  <strong>Recommendation:</strong>{" "}
-                  {item.data.recommendation}
-                </p>
+                  <p>
+                    <strong>Recommendation:</strong>{" "}
+                    {item.data.recommendation}
+                  </p>
 
-                <h4>Pollutants</h4>
+                  <h4>Pollutants</h4>
 
-                <div className="location-pollutants">
-                  {Object.entries(item.data.pollutants || {}).map(
-                    ([name, value]) => {
-                      const assessment = item.data.pollutant_assessments?.[name];
+                  <div className="location-pollutants">
+                    {Object.entries(
+                      item.data.pollutants || {}
+                    ).map(([name, value]) => {
+                      const assessment =
+                        item.data.pollutant_assessments?.[name];
+
                       return (
                         <div key={name}>
                           <span>
-                            {assessment?.name || name.replaceAll("_", " ").toUpperCase()}
+                            {assessment?.name ||
+                              name.replaceAll("_", " ").toUpperCase()}
                           </span>
-                          <strong>{value} {assessment?.unit || "µg/m³"}</strong>
+
+                          <strong>
+                            {value} {assessment?.unit || "µg/m³"}
+                          </strong>
+
                           {assessment?.level && (
                             <small>{assessment.level}</small>
                           )}
                         </div>
                       );
-                    }
-                  )}
+                    })}
+                  </div>
+
+                  <small>
+                    Updated:{" "}
+                    {new Date(item.data.timestamp).toLocaleString()}
+                  </small>
                 </div>
+              ))}
+            </div>
 
-                <small>
-                  Updated:{" "}
-                  {new Date(
-                    item.data.timestamp
-                  ).toLocaleString()}
-                </small>
-              </div>
-            ))}
+            <p className="comparison-count">
+              Comparing {selectedCities.length} of 5 places
+            </p>
+
+            {/* POLLUTION HOTSPOT DETECTION */}
+            <PollutionHotspots locations={selectedCities} />
           </div>
-
-          <p className="comparison-count">
-            Comparing {selectedCities.length} of 5 places
-          </p>
-
-          {/* POLLUTION HOTSPOT DETECTION */}
-          <PollutionHotspots locations={selectedCities} />
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }

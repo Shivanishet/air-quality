@@ -989,10 +989,12 @@ def database_health():
 # CITY SEARCH API
 # =====================================
 
+
 @app.route("/api/search-city")
 def search_city():
     try:
         city_name = request.args.get("name", "").strip()
+
         if not city_name:
             return jsonify({
                 "error": "Please provide a city name."
@@ -1005,6 +1007,7 @@ def search_city():
 
         has_latitude = "latitude" in request.args
         has_longitude = "longitude" in request.args
+
         if has_latitude != has_longitude:
             return jsonify({
                 "error": "Provide both search latitude and longitude.",
@@ -1012,6 +1015,7 @@ def search_city():
 
         search_latitude = request.args.get("latitude", type=float)
         search_longitude = request.args.get("longitude", type=float)
+
         if has_latitude and (
             search_latitude is None
             or not np.isfinite(search_latitude)
@@ -1024,7 +1028,12 @@ def search_city():
                 "error": "Invalid search coordinates.",
             }), 400
 
-        search_params = {"q": city_name, "limit": 10, "lang": "en"}
+        search_params = {
+            "q": city_name,
+            "limit": 10,
+            "lang": "en"
+        }
+
         if has_latitude:
             search_params.update({
                 "lat": search_latitude,
@@ -1032,26 +1041,286 @@ def search_city():
                 "zoom": 10,
             })
 
-        response = requests.get(
-            "https://photon.komoot.io/api/",
-            params=search_params,
-            headers={
-                "User-Agent": (
-                    "AIGuardAI/1.0 "
-                    "(https://github.com/Shivanishet/air-quality)"
-                ),
-                "Accept": "application/geo+json, application/json",
-            },
-            timeout=15,
-        )
-        response.raise_for_status()
-        data = response.json()
-        if not isinstance(data, dict) or not isinstance(data.get("features"), list):
-            app.logger.error("Photon location search returned an invalid response shape.")
+        # PRIMARY PROVIDER: PHOTON
+        try:
+            response = requests.get(
+                "https://photon.komoot.io/api/",
+                params=search_params,
+                headers={
+                    "User-Agent": (
+                        "AIGuardAI/1.0 "
+                        "(https://github.com/Shivanishet/air-quality)"
+                    ),
+                    "Accept": "application/geo+json, application/json",
+                },
+                timeout=15,
+            )
+
+            response.raise_for_status()
+            data = response.json()
+
+        # FALLBACK: NOMINATIM
+        except (
+            requests.exceptions.Timeout,
+            requests.exceptions.ConnectionError,
+        ) as photon_error:
+
+            app.logger.warning(
+                "Photon unavailable; trying Nominatim fallback. Error=%s",
+                type(photon_error).__name__,
+            )
+
+            try:
+                fallback = requests.get(
+                    "https://nominatim.openstreetmap.org/search",
+                    params={
+                        "q": city_name,
+                        "format": "jsonv2",
+                        "addressdetails": 1,
+                        "limit": 10,
+                    },
+                    headers={
+                        "User-Agent": (
+                            "AIGuardAI/1.0 "
+                            "(https://github.com/Shivanishet/air-quality)"
+                        ),
+                    },
+                    timeout=20,
+                )
+
+                fallback.raise_for_status()
+                nominatim_results = fallback.json()
+
+                if not isinstance(nominatim_results, list):
+                    raise ValueError(
+                        "Invalid Nominatim response."
+                    )
+
+                features = []
+
+                for item in nominatim_results:
+                    if not isinstance(item, dict):
+                        continue
+
+                    address = item.get("address") or {}
+
+                    if not isinstance(address, dict):
+                        address = {}
+
+                    try:
+                        latitude = float(item["lat"])
+                        longitude = float(item["lon"])
+                    except (
+                        KeyError,
+                        TypeError,
+                        ValueError,
+                        OverflowError,
+                    ):
+                        continue
+
+                    if (
+                        not np.isfinite(latitude)
+                        or not np.isfinite(longitude)
+                        or not -90 <= latitude <= 90
+                        or not -180 <= longitude <= 180
+                    ):
+                        continue
+
+                    features.append({
+                        "properties": {
+                            "name": (
+                                item.get("name")
+                                or address.get("road")
+                                or city_name
+                            ),
+                            "locality": (
+                                address.get("neighbourhood")
+                                or address.get("suburb")
+                                or address.get("quarter")
+                                or ""
+                            ),
+                            "district": (
+                                address.get("state_district")
+                                or address.get("county")
+                                or address.get("city_district")
+                                or ""
+                            ),
+                            "city": (
+                                address.get("city")
+                                or address.get("town")
+                                or address.get("village")
+                                or address.get("municipality")
+                                or ""
+                            ),
+                            "country": address.get("country") or "",
+                            "state": address.get("state") or "",
+                            "type": (
+                                item.get("type")
+                                or item.get("category")
+                                or ""
+                            ),
+                        },
+                        "geometry": {
+                            "coordinates": [
+                                longitude,
+                                latitude
+                            ],
+                        },
+                    })
+
+                data = {
+                    "features": features
+                }
+
+                app.logger.info(
+                    "Nominatim fallback returned %s results.",
+                    len(features),
+                )
+
+            except (
+                requests.exceptions.RequestException,
+                ValueError,
+            ):
+                app.logger.warning(
+                    "Nominatim fallback also failed for location search."
+                )
+                raise photon_error
+
+        # VALIDATE PROVIDER RESPONSE
+        if (
+            not isinstance(data, dict)
+            or not isinstance(data.get("features"), list)
+        ):
+            app.logger.error(
+                "Location search provider returned an invalid response shape."
+            )
             return jsonify({
                 "error": "Location search service returned an invalid response.",
-                "details": "Photon did not return a GeoJSON feature collection.",
+                "details": (
+                    "The geocoding provider did not return "
+                    "a valid feature collection."
+                ),
             }), 502
+
+        # NORMALIZE RESULTS
+        cities = []
+        seen = set()
+
+        for feature in data["features"]:
+            if not isinstance(feature, dict):
+                continue
+
+            properties = feature.get("properties")
+            geometry = feature.get("geometry")
+
+            if (
+                not isinstance(properties, dict)
+                or not isinstance(geometry, dict)
+            ):
+                continue
+
+            coordinates = geometry.get("coordinates")
+
+            if not isinstance(coordinates, (list, tuple)):
+                continue
+
+            if len(coordinates) < 2:
+                continue
+
+            place_name = (
+                properties.get("name")
+                or properties.get("street")
+                or properties.get("locality")
+            )
+
+            try:
+                latitude = float(coordinates[1])
+                longitude = float(coordinates[0])
+            except (
+                TypeError,
+                ValueError,
+                OverflowError,
+            ):
+                continue
+
+            if (
+                not isinstance(place_name, str)
+                or not place_name.strip()
+                or not np.isfinite(latitude)
+                or not np.isfinite(longitude)
+                or not -90 <= latitude <= 90
+                or not -180 <= longitude <= 180
+            ):
+                continue
+
+            key = (
+                place_name.casefold(),
+                round(latitude, 6),
+                round(longitude, 6),
+            )
+
+            if key in seen:
+                continue
+
+            seen.add(key)
+
+            cities.append({
+                "name": place_name.strip(),
+                "locality": (
+                    properties.get("locality")
+                    or properties.get("suburb")
+                    or properties.get("neighbourhood")
+                    or ""
+                ),
+                "district": (
+                    properties.get("district")
+                    or properties.get("county")
+                    or ""
+                ),
+                "city": properties.get("city") or "",
+                "country": properties.get("country") or "",
+                "admin1": properties.get("state") or "",
+                "latitude": round(latitude, 6),
+                "longitude": round(longitude, 6),
+                "timezone": "auto",
+                "type": (
+                    properties.get("type")
+                    or properties.get("osm_value")
+                    or ""
+                ),
+            })
+
+        return jsonify({
+            "query": city_name,
+            "total_results": len(cities),
+            "cities": cities
+        }), 200
+
+    except requests.exceptions.RequestException as error:
+        status_code = getattr(
+            getattr(error, "response", None),
+            "status_code",
+            None,
+        )
+
+        if isinstance(error, requests.exceptions.Timeout):
+            detail = "Photon geocoder request timed out."
+        elif status_code is not None:
+            detail = f"Photon geocoder returned HTTP {status_code}."
+        else:
+            detail = "Could not connect to the Photon geocoder."
+
+        app.logger.warning(
+            "Photon location search failed (status=%s, error=%s).",
+            status_code,
+            type(error).__name__,
+        )
+
+        return jsonify({
+            "error": "Location search service unavailable.",
+            "details": detail,
+        }), 502
+
 
         cities = []
         seen = set()
