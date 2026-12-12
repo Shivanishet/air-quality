@@ -889,7 +889,7 @@ function Dashboard() {
             Open full map <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </div>
-        <div className="hotspot-map-assistant">
+        <div className="dashboard-map-assistant">
           <AreaMap
             selectedLocation={selectedLocation}
             onLocationContextChange={setMapLocationContext}

@@ -4592,3 +4592,58 @@ label.control-switch {
   min-height: 0;
   align-self: start;
 }
+
+/* Dashboard-only Map + AI Assistant layout */
+.dashboard-map-assistant {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(360px, 0.8fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.dashboard-map-assistant > .map-assistant-panel {
+  height: 640px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dashboard-map-assistant .ai-guard-chat,
+.dashboard-map-assistant .chat-shell {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dashboard-map-assistant .chat-thread {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.dashboard-map-assistant .chat-messages {
+  min-height: 0;
+}
+
+.dashboard-map-assistant .chat-composer {
+  flex-shrink: 0;
+}
+
+@media (max-width: 1050px) {
+  .dashboard-map-assistant {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-map-assistant > .map-assistant-panel {
+    height: 600px;
+  }
+}
+
+@media (max-width: 640px) {
+  .dashboard-map-assistant > .map-assistant-panel {
+    height: 560px;
+  }
+}
