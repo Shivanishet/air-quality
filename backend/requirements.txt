@@ -14,3 +14,5 @@ google-genai==3.0.0
 pymongo==4.20.2
 resend==2.56.2
 tzdata==2026.6
+
+gunicorn
