@@ -267,7 +267,8 @@ def _acquire_lease(database, owner, now):
 
 
 def run_report_cycle(database=None, *, fetcher=fetch_latest_reading, sender=send_notification_email, now=None):
-    database = database or get_database()
+    if database is None:
+      database = get_database()
     now = now or datetime.now(timezone.utc)
     owner = uuid.uuid4().hex
     _ensure_indexes(database)
@@ -421,8 +422,8 @@ def run_forever(stop_event=None, interval_seconds=None):
             )
             if stop_event.wait(interval):
                 break
-        except (PyMongoError, RuntimeError, requests.exceptions.RequestException) as error:
-            logger.error("AQI report cycle failed (%s).", type(error).__name__)
+        except (PyMongoError, RuntimeError, requests.exceptions.RequestException):
+            logger.exception("AQI report cycle failed with full traceback.")
             if stop_event.wait(interval):
                 break
 
